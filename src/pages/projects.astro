@@ -6,7 +6,8 @@ import { getSiteCopy } from '../lib/site-content';
 import { aggregateMonitoringStatus } from '../lib/monitoring-state';
 import { formatLastChecked } from '../lib/date-format';
 import { env } from 'cloudflare:workers';
-import { OPEN_SOURCE_PROJECTS, GITHUB_USER, repoUrl } from '../lib/open-source-projects';
+import { OPEN_SOURCE_PROJECTS, GITHUB_USER, repoUrl, mergeWithGitHub } from '../lib/open-source-projects';
+import { getPublicRepositories, type PublicRepository } from '../lib/github';
 
 export const prerender = false;
 
@@ -27,6 +28,15 @@ try {
   console.error('[Projects Page] D1 query failed, serving degraded state:', err);
   dbError = 'Database temporarily unavailable. Live status monitors cannot be refreshed.';
 }
+
+// Live GitHub data for the open source list. On failure the curated list renders as is.
+let githubRepos: PublicRepository[] | null = null;
+try {
+  githubRepos = await getPublicRepositories(`https://github.com/${GITHUB_USER}`, { timeoutMs: 1500 });
+} catch (err) {
+  console.warn('[Projects Page] GitHub API unavailable, showing curated list only:', err);
+}
+const openSource = mergeWithGitHub(OPEN_SOURCE_PROJECTS, githubRepos);
 
 // Compute platform-wide status metrics (exclude paused/disabled projects)
 const activeProjects = projects.filter(
@@ -362,7 +372,7 @@ const avgUptime =
         </p>
       </div>
       <ul class="divide-y divide-neutral-200/60 dark:divide-neutral-800/60">
-        {OPEN_SOURCE_PROJECTS.map((project) => (
+        {openSource.projects.map((project) => (
           <li class="py-4 space-y-2">
             <h3 class="text-sm font-semibold text-neutral-900 dark:text-neutral-100 font-sans">
               <a
@@ -374,9 +384,19 @@ const avgUptime =
                 {project.name}
                 <span class="ml-1.5 text-xs font-mono font-normal text-neutral-500 dark:text-neutral-400">{GITHUB_USER}/{project.repo}</span>
               </a>
+              {project.live && project.live.stars > 0 && (
+                <span class="ml-2 text-xs font-mono font-normal text-neutral-500 dark:text-neutral-400" title={strings.projects.repoStars}>
+                  <span aria-hidden="true">★</span> {project.live.stars}<span class="sr-only"> {strings.projects.repoStars}</span>
+                </span>
+              )}
             </h3>
             <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">{project.description}</p>
-            <div class="flex flex-wrap gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              {project.live?.archived && (
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/60">
+                  {strings.projects.repoArchived}
+                </span>
+              )}
               {project.tags.map((tag) => (
                 <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800/80 text-neutral-700 dark:text-neutral-300 border border-neutral-200/60 dark:border-neutral-700/60">
                   {tag}
@@ -392,7 +412,9 @@ const avgUptime =
         rel="noopener noreferrer"
         class="inline-block text-xs font-mono text-emerald-700 dark:text-emerald-400 hover:underline"
       >
-        {strings.projects.allRepos} &rarr;
+        {openSource.publicRepoCount
+          ? strings.projects.allReposCount.replace('{count}', String(openSource.publicRepoCount))
+          : strings.projects.allRepos} &rarr;
       </a>
     </section>
 

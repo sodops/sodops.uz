@@ -18,3 +18,34 @@ describe('open source projects list', () => {
     assert.equal(repoUrl({ repo: 'wallctl' }), 'https://github.com/sodops/wallctl');
   });
 });
+
+import { mergeWithGitHub } from './open-source-projects';
+
+describe('mergeWithGitHub', () => {
+  const curated = [
+    { repo: 'wallctl', name: 'wallctl', description: 'd', tags: ['Bash'] },
+    { repo: 'AI-Home', name: 'AI HOME', description: 'd', tags: ['Python'] },
+  ];
+  const repo = (name: string, extra: Partial<{ fork: boolean; stargazers_count: number }> = {}) => ({
+    name,
+    stargazers_count: 3,
+    language: 'Python',
+    archived: false,
+    fork: false,
+    ...extra,
+  });
+
+  it('keeps the curated list untouched when GitHub is unavailable', () => {
+    const view = mergeWithGitHub(curated, null);
+    assert.equal(view.projects.length, 2);
+    assert.equal(view.projects[0].live, null);
+    assert.equal(view.publicRepoCount, null);
+  });
+
+  it('adds live data, matches names case-insensitively and drops repos that are gone', () => {
+    const view = mergeWithGitHub(curated, [repo('ai-home', { stargazers_count: 5 }), repo('fork', { fork: true }), repo('other')]);
+    assert.deepEqual(view.projects.map((p) => p.repo), ['AI-Home']);
+    assert.deepEqual(view.projects[0].live, { stars: 5, language: 'Python', archived: false });
+    assert.equal(view.publicRepoCount, 3, 'matches the count GitHub shows on the profile');
+  });
+});

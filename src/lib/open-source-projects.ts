@@ -71,3 +71,37 @@ export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
 export function repoUrl(project: Pick<OpenSourceProject, 'repo'>): string {
   return `https://github.com/${GITHUB_USER}/${project.repo}`;
 }
+
+/** Live GitHub data shown next to a curated project. */
+export interface RepoLiveData {
+  stars: number;
+  language: string | null;
+  archived: boolean;
+}
+
+export interface OpenSourceView {
+  projects: (OpenSourceProject & { live: RepoLiveData | null })[];
+  /** Public repository count, or null when GitHub could not be reached. */
+  publicRepoCount: number | null;
+}
+
+/**
+ * Join the curated list with the public repositories GitHub returned.
+ * With no GitHub data (API down, rate limited) the curated list is shown as is.
+ * With GitHub data, curated repos that are no longer public are dropped so the
+ * page never links to a 404.
+ */
+export function mergeWithGitHub(
+  curated: OpenSourceProject[],
+  repos: { name: string; stargazers_count: number; language: string | null; archived: boolean; fork: boolean }[] | null
+): OpenSourceView {
+  if (!repos) {
+    return { projects: curated.map((p) => ({ ...p, live: null })), publicRepoCount: null };
+  }
+  const byName = new Map(repos.map((r) => [r.name.toLowerCase(), r]));
+  const projects = curated.flatMap((p) => {
+    const r = byName.get(p.repo.toLowerCase());
+    return r ? [{ ...p, live: { stars: r.stargazers_count, language: r.language, archived: r.archived } }] : [];
+  });
+  return { projects, publicRepoCount: repos.length };
+}
