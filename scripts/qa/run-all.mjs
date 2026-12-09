@@ -231,7 +231,7 @@ async function main() {
   // 8. Lighthouse CI Mobile Audit
   runStep(
     '16. Lighthouse CI Mobile Audit (3 runs median)',
-    'npx @lhci/cli collect && npx @lhci/cli assert || true',
+    'npx @lhci/cli collect && npx @lhci/cli assert',
     'lighthouse.log'
   );
 

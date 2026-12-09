@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import repoSnapshot from '../data/github-repos.json';
 import { getProjectsWithStatus, type ProjectWithStatus } from '../lib/db';
+import { getPublicRepositories, type PublicRepository } from '../lib/github';
 import { strings } from '../lib/strings';
 import { env } from 'cloudflare:workers';
 
@@ -15,6 +17,8 @@ Astro.cache.set({
 
 let projects: ProjectWithStatus[] = [];
 let dbError: string | null = null;
+let githubRepos: PublicRepository[] = repoSnapshot;
+let githubRefreshNeeded = true;
 try {
   if (env?.DB) {
     projects = await getProjectsWithStatus(env.DB);
@@ -22,6 +26,13 @@ try {
 } catch (err: any) {
   console.error('[Projects Page] D1 query failed, serving degraded state:', err);
   dbError = 'Database temporarily unavailable. Live status monitors cannot be refreshed.';
+}
+
+try {
+  githubRepos = await getPublicRepositories(strings.site.github, { timeoutMs: 1500 });
+  githubRefreshNeeded = false;
+} catch (err) {
+  console.warn('[Projects Page] GitHub API unavailable; using saved repository list:', err);
 }
 
 // Compute platform-wide status metrics (exclude paused/disabled projects)
@@ -332,6 +343,203 @@ const avgUptime =
         )
       }
     </section>
+
+    <section
+      class="space-y-5"
+      aria-labelledby="github-repositories-title"
+      data-github-repositories
+      data-github-profile={strings.site.github}
+      data-client-fallback={githubRefreshNeeded ? 'true' : 'false'}
+    >
+      <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 border-b border-neutral-200/60 dark:border-neutral-800/60 pb-3">
+        <div class="space-y-1">
+          <h2
+            id="github-repositories-title"
+            class="text-lg font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 font-sans"
+          >
+            {strings.projects.githubReposTitle}
+          </h2>
+          <p class="text-xs text-neutral-600 dark:text-neutral-400">
+            {strings.projects.githubReposDescription}
+          </p>
+        </div>
+        <a
+          href={strings.site.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-xs font-mono text-emerald-700 dark:text-emerald-400 hover:underline"
+        >
+          <span id="github-repository-count">
+            {githubRepos.length} {strings.projects.githubRepoCount}
+          </span> &rarr;
+        </a>
+      </header>
+
+      {
+        githubRefreshNeeded && (
+          <p
+            data-github-snapshot-notice
+            class="text-[11px] text-neutral-500 dark:text-neutral-400"
+          >
+            {strings.projects.githubRepoSnapshotNotice}
+          </p>
+        )
+      }
+      <div data-github-grid class="grid gap-3 sm:grid-cols-2">
+        {githubRepos.map((repo) => (
+          <article class="flex min-w-0 flex-col gap-3 rounded-lg border border-neutral-200/70 bg-white/40 p-4 transition-colors hover:border-emerald-500/40 dark:border-neutral-800/70 dark:bg-neutral-900/30">
+            <div class="flex items-start justify-between gap-3">
+              <h3 class="min-w-0 break-words text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                <a
+                  href={repo.html_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hover:text-emerald-700 dark:hover:text-emerald-400"
+                >
+                  {repo.name}
+                </a>
+              </h3>
+              <span class="shrink-0 text-[11px] font-mono text-neutral-600 dark:text-neutral-400">
+                ★ {repo.stargazers_count} {strings.projects.repoStars}
+              </span>
+            </div>
+
+            <p class="flex-1 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
+              {repo.description || strings.projects.repoNoDescription}
+            </p>
+
+            <div class="flex flex-wrap gap-1.5">
+              {repo.language && (
+                <span class="rounded border border-neutral-200/60 bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-700 dark:border-neutral-700/60 dark:bg-neutral-800/80 dark:text-neutral-300">
+                  {repo.language}
+                </span>
+              )}
+              {repo.fork && (
+                <span class="rounded border border-neutral-200/60 bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-700 dark:border-neutral-700/60 dark:bg-neutral-800/80 dark:text-neutral-300">
+                  {strings.projects.repoFork}
+                </span>
+              )}
+              {repo.archived && (
+                <span class="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-mono text-amber-800 dark:text-amber-300">
+                  {strings.projects.repoArchived}
+                </span>
+              )}
+              {repo.topics.map((topic) => (
+                <span class="rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-800 dark:text-emerald-300">
+                  {topic}
+                </span>
+              ))}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <script>
+      import { getPublicRepositories } from '../lib/github';
+      import { strings } from '../lib/strings';
+
+      async function loadGithubRepositoriesFromBrowser() {
+        const section = document.querySelector<HTMLElement>('[data-github-repositories]');
+        if (
+          !section ||
+          section.dataset.clientFallback !== 'true' ||
+          section.dataset.clientState === 'loading' ||
+          section.dataset.clientState === 'loaded'
+        ) {
+          return;
+        }
+
+        const profileUrl = section.dataset.githubProfile;
+        if (!profileUrl) return;
+
+        section.dataset.clientState = 'loading';
+        try {
+          const repositories = await getPublicRepositories(profileUrl);
+          const grid = document.createElement('div');
+          grid.className = 'grid gap-3 sm:grid-cols-2';
+          grid.dataset.githubGrid = '';
+
+          repositories.forEach((repo) => {
+            const card = document.createElement('article');
+            card.className =
+              'flex min-w-0 flex-col gap-3 rounded-lg border border-neutral-200/70 bg-white/40 p-4 transition-colors hover:border-emerald-500/40 dark:border-neutral-800/70 dark:bg-neutral-900/30';
+
+            const row = document.createElement('div');
+            row.className = 'flex items-start justify-between gap-3';
+            const heading = document.createElement('h3');
+            heading.className =
+              'min-w-0 break-words text-sm font-semibold text-neutral-900 dark:text-neutral-100';
+            const link = document.createElement('a');
+            link.href = repo.html_url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.className = 'hover:text-emerald-700 dark:hover:text-emerald-400';
+            link.textContent = repo.name;
+            heading.appendChild(link);
+
+            const stars = document.createElement('span');
+            stars.className =
+              'shrink-0 text-[11px] font-mono text-neutral-600 dark:text-neutral-400';
+            stars.textContent = `★ ${repo.stargazers_count} ${strings.projects.repoStars}`;
+            row.appendChild(heading);
+            row.appendChild(stars);
+
+            const description = document.createElement('p');
+            description.className =
+              'flex-1 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400';
+            description.textContent =
+              repo.description || strings.projects.repoNoDescription;
+
+            const badges = document.createElement('div');
+            badges.className = 'flex flex-wrap gap-1.5';
+            const addBadge = (label: string, tone = 'neutral') => {
+              const badge = document.createElement('span');
+              badge.className =
+                tone === 'emerald'
+                  ? 'rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-800 dark:text-emerald-300'
+                  : tone === 'amber'
+                    ? 'rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-mono text-amber-800 dark:text-amber-300'
+                    : 'rounded border border-neutral-200/60 bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-700 dark:border-neutral-700/60 dark:bg-neutral-800/80 dark:text-neutral-300';
+              badge.textContent = label;
+              badges.appendChild(badge);
+            };
+
+            if (repo.language) addBadge(repo.language);
+            if (repo.fork) addBadge(strings.projects.repoFork);
+            if (repo.archived) addBadge(strings.projects.repoArchived, 'amber');
+            repo.topics.forEach((topic) => addBadge(topic, 'emerald'));
+
+            card.appendChild(row);
+            card.appendChild(description);
+            card.appendChild(badges);
+            grid.appendChild(card);
+          });
+
+          section.querySelector('[data-github-snapshot-notice]')?.remove();
+          section.querySelector('[data-github-error]')?.remove();
+          section.querySelector('[data-github-grid]')?.remove();
+          section.appendChild(grid);
+          const count = section.querySelector('#github-repository-count');
+          if (count) {
+            count.textContent = `${repositories.length} ${strings.projects.githubRepoCount}`;
+          }
+          section.dataset.clientState = 'loaded';
+        } catch (error) {
+          console.warn('[Projects Page] Browser GitHub repository fallback failed:', error);
+          section.dataset.clientState = 'failed';
+        }
+      }
+
+      document.addEventListener('astro:page-load', loadGithubRepositoriesFromBrowser);
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadGithubRepositoriesFromBrowser, {
+          once: true,
+        });
+      } else {
+        void loadGithubRepositoriesFromBrowser();
+      }
+    </script>
 
     <!-- Architecture Explanation Callout -->
     <footer class="pt-6 border-t border-neutral-200/60 dark:border-neutral-800/60">

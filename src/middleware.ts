@@ -156,7 +156,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
     "font-src 'self'",
-    "connect-src 'self' https://cloudflareinsights.com",
+    "connect-src 'self' https://cloudflareinsights.com https://api.github.com",
     "frame-src 'self' https://sodops.uz https://*.sodops.uz",
     "object-src 'none'",
     "base-uri 'self'",

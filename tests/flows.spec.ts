@@ -135,4 +135,60 @@ test.describe('Playwright User Flows & Micro-Interactions', () => {
 
     await verifyGuards();
   });
+
+  test('Header theme toggle switches styles and persists the selection', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+
+    const toggle = page.getByRole('button', { name: 'Toggle theme' });
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    const lightBackground = await page.locator('body').evaluate(
+      (body) => getComputedStyle(body).backgroundColor
+    );
+
+    await toggle.click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect
+      .poll(() =>
+        page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor)
+      )
+      .not.toBe(lightBackground);
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('theme')))
+      .toBe('dark');
+
+    await toggle.click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    await expect(page.locator('body')).toHaveCSS('background-color', lightBackground);
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('theme')))
+      .toBe('light');
+  });
+
+  test('Projects page keeps its saved repository list when GitHub is unavailable', async ({
+    page,
+  }) => {
+    await page.route(/^https:\/\/api\.github\.com\/users\/sodops\/repos\?/, (route) =>
+      route.fulfill({ status: 403, body: 'API rate limit exceeded' })
+    );
+
+    await page.goto('/projects');
+    const section = page.locator('[data-github-repositories]');
+    await expect(section).toBeVisible();
+    const repositoryGrid = section.locator('[data-github-grid]');
+    const repositoryCount = await repositoryGrid.locator('article').count();
+    expect(repositoryCount).toBeGreaterThan(0);
+
+    await section.evaluate((node) => {
+      node.setAttribute('data-client-fallback', 'true');
+      node.removeAttribute('data-client-state');
+      document.dispatchEvent(new Event('astro:page-load'));
+    });
+
+    await expect(section).toHaveAttribute('data-client-state', 'failed');
+    await expect(repositoryGrid.locator('article')).toHaveCount(repositoryCount);
+    await expect(
+      section.locator('a[href="https://github.com/sodops/sodops.uz"]')
+    ).toBeVisible();
+  });
 });

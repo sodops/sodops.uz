@@ -4,6 +4,16 @@ export function setupPageGuards(page: Page) {
   const consoleErrors: string[] = [];
   const consoleWarnings: string[] = [];
   const failedRequests: Array<{ url: string; failure: string | null }> = [];
+  let githubRateLimitResponses = 0;
+
+  page.on('response', (response) => {
+    if (
+      new URL(response.url()).origin === 'https://api.github.com' &&
+      response.status() === 403
+    ) {
+      githubRateLimitResponses += 1;
+    }
+  });
 
   page.on('console', (msg) => {
     const text = msg.text();
@@ -37,10 +47,22 @@ export function setupPageGuards(page: Page) {
   });
 
   return async () => {
+    let ignoredGithubRateLimitErrors = 0;
+    const unexpectedConsoleErrors = consoleErrors.filter((text) => {
+      if (
+        text.includes('status of 403') &&
+        ignoredGithubRateLimitErrors < githubRateLimitResponses
+      ) {
+        ignoredGithubRateLimitErrors += 1;
+        return false;
+      }
+      return true;
+    });
+
     // Assert 0 console errors
     expect(
-      consoleErrors,
-      `Console errors detected: ${consoleErrors.join('; ')}`
+      unexpectedConsoleErrors,
+      `Console errors detected: ${unexpectedConsoleErrors.join('; ')}`
     ).toEqual([]);
 
     // Assert 0 failed network requests

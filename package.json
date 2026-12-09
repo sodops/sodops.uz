@@ -11,6 +11,7 @@
     "preview": "astro preview",
     "typecheck": "astro check",
     "test": "npx --yes tsx --test src/lib/*.test.ts",
+    "github:sync": "npx --yes tsx scripts/sync-github-repos.ts",
     "test:e2e": "npx astro preview && npx playwright test && npx astro preview stop",
     "qa": "node scripts/qa/run-all.mjs",
     "qa:prod": "node scripts/qa/run-prod.mjs",
