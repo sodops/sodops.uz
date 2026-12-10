@@ -1,84 +1,87 @@
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/500.css';
+/* Layer order: the taste-skill kit (public/assets, loaded in BaseLayout as layer "kit") sits above
+   Tailwind's preflight and below its utilities, so the kit owns elements and its classes, and a
+   utility on an inner page still wins. */
+@layer theme, base, kit, components, utilities;
+
+@import '@fontsource-variable/ibm-plex-sans/wdth.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
 
 @import 'tailwindcss';
 
 /* Tailwind v4 defaults dark: to OS media queries; the toggle uses html.dark. */
 @custom-variant dark (&:where(.dark, .dark *));
 @plugin '@tailwindcss/typography';
+/* Class names the kit owns (grid starts, .container, .ring): never generate Tailwind utilities for them */
+@source not inline("start-{1,2,3,4,5,6,7,8,9,10,11,12} end-{1,2,3,4,5,6,7,8,9,10,11,12} container collapse ring focus:outline-none focus-visible:outline-none");
 
 @theme {
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-
-  /* Terminal Emerald tokens */
-  --color-accent: #059669;
-  --color-accent-hover: #047857;
-  --color-accent-subtle: #ecfdf5;
-  --color-accent-border: #a7f3d0;
-  --color-accent-text: #065f46;
+  --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
-:root {
-  color-scheme: light;
-  --color-bg: #fafafa;
-  --color-surface: #ffffff;
-  --color-text: #171717;
-  --color-muted: #737373;
-  --color-border: #e5e5e5;
-  --color-border-subtle: #f0f0f0;
+/* Tailwind names for the kit's ground tokens (--bg, --ink, --muted, --line ... are set by the kit's
+   system.css from the --p-* palette below, per ground). */
+@theme inline {
+  --color-paper: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: color-mix(in oklab, var(--ink) 5%, var(--bg));
+  --color-ink: var(--ink);
+  --color-ink-2: color-mix(in oklab, var(--ink) 84%, var(--bg));
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--action);
+  --color-accent-soft: color-mix(in oklab, var(--accent) 14%, var(--bg));
+  --color-accent-ink: var(--accent-text);
+  --color-on-accent: var(--action-ink);
 }
 
-.dark {
+/* Dealt palette (start.mjs css --page software --palette graphite-safety-orange --type plex), kept as
+   printed: the evening grade. Fonts are self-hosted (CSP font-src 'self'), not Google Fonts. */
+html.dark {
+  --p-bg: #18191b; --p-surface: #222427; --p-ink: #eff0f1; --p-muted: #a9abb0;
+  --p-accent: #ff4a1f; --p-accent-ink: #18191b; --p-action: #ff4a1f; --p-action-ink: #18191b;
+  --p-inv-bg: #eff0f1; --p-inv-surface: #dedfe0; --p-inv-ink: #18191b; --p-inv-muted: #5b5c5e;
+  --p-inv-accent: #18191b; --p-inv-accent-ink: #eff0f1; --p-inv-action: #18191b; --p-inv-action-ink: #eff0f1;
+  --accent-text: #ff7a59;
+  --up: #3fb950; --degraded: #d29922; --down: #f85149;
   color-scheme: dark;
-  --color-bg: #0a0a0a;
-  --color-surface: #141414;
-  --color-text: #f5f5f5;
-  --color-muted: #a3a3a3;
-  --color-border: #262626;
-  --color-border-subtle: #1c1c1c;
-
-  --color-accent: #34d399;
-  --color-accent-hover: #6ee7b7;
-  --color-accent-subtle: #064e3b;
-  --color-accent-border: #047857;
-  --color-accent-text: #a7f3d0;
 }
-
-/* Core Document Reset */
-html {
-  font-family: var(--font-sans);
-  background-color: var(--color-bg);
-  color: var(--color-text);
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* The light grade (the theme toggle): the dealt palette's inverse ground as the page, the orange
+   deepened so text and the button label keep 4.5:1 on it. */
+html:not(.dark) {
+  --p-bg: #eff0f1; --p-surface: #e2e3e5; --p-ink: #18191b; --p-muted: #46484c;
+  --p-accent: #c43a12; --p-accent-ink: #ffffff; --p-action: #c43a12; --p-action-ink: #ffffff;
+  --p-inv-bg: #18191b; --p-inv-surface: #222427; --p-inv-ink: #eff0f1; --p-inv-muted: #9c9ea3;
+  --p-inv-accent: #ff4a1f; --p-inv-accent-ink: #18191b; --p-inv-action: #ff4a1f; --p-inv-action-ink: #18191b;
+  --accent-text: #b2350f;
+  --up: #1a7f37; --degraded: #9a6700; --down: #cf222e;
+  color-scheme: light;
 }
-
-body {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+:root {
+  --font-display: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, sans-serif;
+  --font-text: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.025em;
+  --display-tracking-xl: -0.035em;
+  --ly-scale: 0.98;
 }
 
 /* Text Selection */
 ::selection {
-  background-color: var(--color-accent);
-  color: #ffffff;
-}
-
-.dark ::selection {
-  background-color: var(--color-accent);
-  color: #0a0a0a;
+  background-color: var(--action);
+  color: var(--action-ink);
 }
 
 /* Visible Keyboard Focus Rings */
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 2px;
+  }
 }
 
 /* Code and Mono Elements */
@@ -104,7 +107,7 @@ html.dark .astro-code span {
   padding: 1rem;
   font-size: 0.8125rem;
   line-height: 1.6;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--line);
   overflow-x: auto;
 }
 
@@ -318,3 +321,183 @@ body.visual-editor-active [data-edit-key]:hover { outline: 1px dashed #10b981; o
 .visual-editor-actions button:disabled { opacity: .5; cursor: not-allowed; }
 .visual-editor-actions .visual-editor-primary { background: #047857; color: white; border-color: #047857; }
 .visual-editor-notice { position: fixed; bottom: 1rem; right: 1rem; z-index: 1100; padding: .75rem 1rem; max-width: min(90vw, 30rem); background: #14532d; color: #fff; border-radius: .5rem; box-shadow: 0 4px 24px #0006; font-size: .85rem; }
+
+/* ------------------------------------------------------------------ */
+/* Site parts the kit lacks: monitoring states, uptime bars, inner pages */
+@layer components {
+  /* inner pages sit under the fixed header (the home hero pads itself), and read as a document:
+     the kit's one-section-per-screen heights are for the home page only */
+  .page { padding-top: var(--nav); padding-bottom: var(--s-9); }
+  main.page > :is(section, .section) { height: auto; min-height: 0; padding: 0; display: block; }
+  /* inner pages lay out with Tailwind's grid utilities: the kit's 12-column .grid and full-row children
+     (and its card padding) would override them, so they start from one column and no padding here */
+  main.page .grid { grid-template-columns: minmax(0, 1fr); }
+  main.page .grid > * { grid-column: auto; }
+  main.page .card { padding: 0; }
+  /* Tailwind's "group" (for group-hover) is the kit's flex-column .group: give it back its own box */
+  main.page .group { display: revert; flex-direction: revert; min-height: revert; }
+  .wrap-prose { width: min(100% - 2 * var(--gut), 46rem); margin-inline: auto; }
+  .page-title { font-size: var(--t-h1); }
+  .section-title { font: var(--display-weight) var(--t-h3)/1.25 var(--font-display); letter-spacing: var(--display-tracking); }
+  .lede { font-size: var(--t-lead); line-height: 1.5; color: var(--ink); }
+  .eyebrow { font-size: var(--t-small); font-weight: 500; color: var(--muted); }
+  .chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--s-2); border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm); font-size: var(--t-label); color: var(--muted); }
+  .dot { display: inline-block; flex: none; width: 10px; height: 14px; border-radius: 1px; background: var(--muted); }
+  .dot.is-up { background: var(--up); } .dot.is-degraded { background: var(--degraded); } .dot.is-down { background: var(--down); }
+  .page-head { display: grid; gap: var(--s-4); padding-block: var(--s-9) var(--s-7); border-bottom: 1px solid var(--line); }
+  .page-head h1 { font-size: var(--t-h1); }
+  .page-head p { font-size: var(--t-lead); line-height: 1.5; color: var(--ink); max-width: 60ch; }
+  .meta { font-size: var(--t-label); font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* a monitored endpoint's state: the square matches one day's bar */
+  .state { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-label); font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .state::before { content: ""; width: 8px; height: 12px; border-radius: 1px; background: var(--muted); opacity: .6; }
+  .state.is-up { color: var(--ink); } .state.is-up::before { background: var(--up); opacity: 1; }
+  .state.is-degraded { color: var(--ink); } .state.is-degraded::before { background: var(--degraded); opacity: 1; }
+  .state.is-down { color: var(--ink); } .state.is-down::before { background: var(--down); opacity: 1; }
+
+  .bars { display: flex; align-items: stretch; gap: 3px; height: 28px; width: 100%; }
+  .bars > span { flex: 1; border-radius: 1px; background: color-mix(in oklab, var(--ink) 12%, transparent); }
+  .bars > .b-up { background: var(--up); }
+  .bars > .b-degraded { background: var(--degraded); }
+  .bars > .b-down { background: var(--down); }
+  .bars.bars-sm { height: 18px; gap: 2px; }
+
+  /* tags: plain words, not chips */
+  .tags { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); font-size: var(--t-label); color: var(--muted); }
+
+  /* the hero's live status console (a visual: page CSS inside it) */
+  .console { background: var(--p-surface); color: var(--p-ink); border: 1px solid color-mix(in oklab, var(--p-ink) 16%, transparent);
+    border-radius: var(--r-md); box-shadow: 0 30px 70px -30px rgb(0 0 0 / .45); font-size: 14px; line-height: 1.4; text-align: left; overflow: hidden;
+    --line: color-mix(in oklab, var(--p-ink) 10%, transparent); --ink: var(--p-ink); --muted: var(--p-muted); }
+  /* in the hero the window stops 24px above its frame's foot, so no row is cut at the fold */
+  .hero__window > .console { bottom: var(--s-5); display: flex; flex-direction: column; }
+  .hero__window > .console > .console__body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .console__bar { display: flex; align-items: center; gap: var(--s-4); height: 44px; padding: 0 var(--s-4); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  .console__title { font-family: var(--font-mono); color: var(--ink); margin-left: calc(var(--s-2) - var(--s-4)); }
+  .console__fav { width: 16px; height: 16px; border-radius: 3px; }
+  .console__sp { flex: 1; }
+  .console__body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .console__list { border-right: 1px solid var(--line); }
+  .console__cols, .console__row { display: grid; grid-template-columns: minmax(0, 1fr) 48px 72px; gap: var(--s-3); padding: 10px var(--s-4); border-bottom: 1px solid var(--line); align-items: center; }
+  .console__cols { color: var(--muted); font-size: 12px; padding-block: 8px; }
+  .console__cols > :not(:first-child), .console__row > .console__sub { text-align: right; font-family: var(--font-mono); font-size: 12px; }
+  .console__row .state { color: var(--ink); font-family: var(--font-mono); font-size: 12px; }
+  .console__sites { display: grid; border-top: 1px solid var(--line); }
+  .console__sites > div { display: flex; justify-content: space-between; gap: var(--s-3); padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .console__row b, .console__head b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .console__row.is-on { background: color-mix(in oklab, var(--p-ink) 6%, transparent); box-shadow: inset 2px 0 0 var(--p-accent); }
+  .console__sub { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .console__open { padding: var(--s-5); display: grid; gap: var(--s-5); align-content: start; }
+  .console__head { display: grid; gap: 2px; }
+  .console__head b { font-size: 18px; }
+  .console__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin: 0; }
+  .console__stats > div { padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
+  .console__stats dt { color: var(--muted); font-size: 12px; }
+  .console__stats dd { margin: 2px 0 0; font: 500 18px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
+  .console__bars { display: grid; gap: var(--s-2); }
+  @media (max-width: 639px) {
+    .console__body { grid-template-columns: minmax(0, 1fr); }
+    .console__list { display: none; }
+    .console__stats dd { font-size: 15px; }
+  }
+
+  /* home: post rows, the now card, repository cards, facts, the stack tiles */
+  .posts { display: grid; border-top: 1px solid var(--line); }
+  .post-row { display: grid; gap: var(--s-1); padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
+  .post-row:hover .t-card { color: var(--accent-text); }
+  .now-block { display: grid; gap: var(--s-2); padding-top: var(--s-5); border-top: 1px solid var(--line); }
+  .posts + .now-block { border-top: 0; padding-top: 0; }
+  .now-block > .link { justify-self: start; margin-top: var(--s-2); }
+  /* the split frames keep the recipe's 5:4 (frame--lit alone would set 2:1) */
+  .frame--split.frame--lit { --ratio: 80%; }
+  /* the post mock runs down to the section's foot beside the words (a definite row on a desktop) */
+  @media (min-width: 1024px) {
+    #writing > .wrap.grid { grid-template-rows: minmax(0, 1fr); }
+    #writing > .wrap.grid > .span-5 { align-self: start; }
+    #writing .post-frame.frame--split { --ratio: 0px; align-self: stretch; }
+  }
+  .post-frame { align-items: flex-start; justify-content: flex-start; padding: var(--s-7) 0 0 var(--s-7); }
+  .post-doc { width: 100%; min-height: 100%; background: var(--p-surface); color: var(--p-ink); border: 1px solid color-mix(in oklab, var(--p-ink) 14%, transparent);
+    border-right: 0; border-bottom: 0; border-radius: var(--r-md) 0 0 0; box-shadow: 0 30px 70px -30px rgb(0 0 0 / .4); overflow: hidden;
+    --line: color-mix(in oklab, var(--p-ink) 10%, transparent); --muted: var(--p-muted); }
+  .post-doc__bar { display: flex; align-items: center; height: 40px; padding: 0 var(--s-4); border-bottom: 1px solid var(--line); font: 13px/1 var(--font-mono); color: var(--muted); }
+  .post-doc__in { display: grid; gap: var(--s-4); padding: var(--s-7) var(--s-7) var(--s-7) var(--s-7); max-width: 34rem; }
+  .post-doc__title { font: var(--display-weight) var(--t-h2)/1.1 var(--font-display); letter-spacing: var(--display-tracking); }
+  .post-doc__x { font-size: var(--t-lead); line-height: 1.5; }
+  @media (max-width: 639px) { .post-frame { padding: var(--s-5) 0 0 var(--s-5); } .post-doc__in { padding: var(--s-5); } }
+  /* open source: one window, the repositories listed beside the open one (page CSS inside the visual) */
+  /* the h1 is two set lines (greeting, then what I do): the kit's 16ch cap would break the second */
+  .hero--centred h1 { max-width: none; }
+  .repos-win { display: flex; flex-direction: column; min-height: 0; margin-top: var(--s-2); }
+  .repos-win__body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .repos-win__list { border-right: 1px solid var(--line); overflow: hidden; }
+  .repos-win__row { display: grid; gap: 2px; padding: 12px var(--s-4); border-bottom: 1px solid var(--line); }
+  .repos-win__row b { font-weight: 500; }
+  .repos-win__row:hover b { color: var(--accent-text); }
+  .repos-win__row.is-on { background: color-mix(in oklab, var(--p-ink) 6%, transparent); box-shadow: inset 2px 0 0 var(--p-accent); }
+  .repos-win__open { display: grid; gap: var(--s-4); align-content: start; padding: var(--s-6); }
+  .repos-win__title { font: var(--display-weight) var(--t-h3)/1.2 var(--font-display); letter-spacing: var(--display-tracking); }
+  .repos-win__x { font-size: var(--t-lead); line-height: 1.5; max-width: 52ch; }
+  .repos-win__marks { display: flex; gap: var(--s-3); }
+  .repos-win__open > .link { justify-self: start; }
+  @media (max-width: 1023px) {
+    .repos-win { flex: none; }
+    .repos-win__body { grid-template-columns: minmax(0, 1fr); }
+    .repos-win__list { border-right: 0; border-bottom: 1px solid var(--line); }
+    .repos-win__list > li:nth-child(n+4) { display: none; }
+  }
+  .facts { display: grid; gap: var(--s-2); }
+  .facts li { display: flex; gap: var(--s-3); align-items: baseline; }
+  .facts li::before { content: ""; width: 8px; height: 8px; flex: none; background: var(--accent); transform: translateY(-1px); }
+  .stack-grid { row-gap: var(--s-7); }
+  .stack-group { font: 500 var(--t-small)/1.4 var(--font-text); color: var(--muted); padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); }
+  .stack-item { display: flex; gap: var(--s-4); align-items: flex-start; padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
+  .stack-item b { display: block; font-weight: 500; }
+  .stack-item__x { display: block; color: var(--muted); font-size: var(--t-small); line-height: 1.5; }
+  @media (max-width: 1023px) { .stack-grid > div { grid-column: 1 / -1; } }
+  /* a desktop: the three groups run down to the section's foot, their rows sharing the height */
+  @media (min-width: 1024px) {
+    #stack .stack-grid { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+    #stack .stack-grid > div { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+    #stack .stack-grid ul { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+    #stack .stack-item { align-items: center; }
+  }
+  /* a phone: two screens (--hm: 2), the three groups sharing them the same way */
+  @media (max-width: 639px) {
+    #stack > .wrap { display: flex; flex-direction: column; }
+    #stack .stack-grid { flex: 1 1 auto; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+    #stack .stack-grid > div { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+    #stack .stack-grid ul { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+    #stack .stack-item { align-items: center; }
+  }
+
+  /* near-black marks (Astro, GitHub) flip on the evening grade */
+  .dark :is(.ic-ink-flip, .ic-ink) { filter: invert(1) hue-rotate(180deg); }
+}
+
+/* the close's name: IBM Plex's ascenders run past the kit's .86 line box, so give the line room */
+.close__word { line-height: 1.02; }
+
+/* Header extras beside the kit nav: search and the theme toggle stay in the bar at every width,
+   grouped with the main action on the right line (.nav__end) */
+.nav__end { display: flex; align-items: center; gap: var(--s-3); margin-left: auto; flex: none; }
+.nav__tools { display: flex; align-items: center; gap: var(--s-1); flex: none; }
+.nav__end ~ .nav__toggle { margin-left: 0; }
+@media (min-width: 1024px) { .nav--centre .nav__end { grid-column: 3; grid-row: 1; justify-self: end; margin-left: 0; } }
+@media (max-width: 1023px) { .nav:not(.is-open) .nav__actions { margin-left: 0; } }
+@media (max-width: 1279px) { .nav__search-word { display: none; } }
+@media (max-width: 639px) {
+  .nav__end { gap: 0; }
+  .nav:not(.is-open) .nav__actions { display: none; }
+}
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-width: 44px; height: 44px; padding-inline: var(--s-3); border-radius: var(--r-btn);
+  color: var(--muted); font-size: var(--t-small); font-weight: 500; cursor: pointer;
+  background: none; border: 1px solid transparent;
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.icon-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+.kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--line-strong); color: var(--muted); }

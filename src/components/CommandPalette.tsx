@@ -115,12 +115,15 @@ export default function CommandPalette() {
     };
 
     const handleCustomOpen = () => {
+      (window as any).__sodopsPaletteRequested = false;
       lastFocusedRef.current = document.activeElement as HTMLElement | null;
       setIsOpen(true);
     };
 
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('open-command-palette', handleCustomOpen);
+    // Replay a trigger click that happened before this island hydrated.
+    if ((window as any).__sodopsPaletteRequested) handleCustomOpen();
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
@@ -330,7 +333,7 @@ export default function CommandPalette() {
                     <span
                       class={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded shrink-0 ${
                         item.type === 'action'
-                          ? 'bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300'
+                          ? 'bg-accent-soft text-accent-ink dark:text-accent'
                           : item.type === 'post'
                             ? 'bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300'
                             : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'

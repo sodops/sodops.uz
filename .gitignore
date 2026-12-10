@@ -37,3 +37,6 @@ qa-report/
 .lighthouseci/
 
 backup-*.sql
+
+# taste-skill design checks (gate state, screenshots, chrome profiles)
+.taste-skill/

@@ -168,9 +168,32 @@
     var trigger = document.getElementById('cmd-k-trigger');
     if (!trigger || trigger.dataset.bound) return;
     trigger.dataset.bound = 'true';
-    trigger.addEventListener('click', function () {
-      window.dispatchEvent(new CustomEvent('open-command-palette'));
-    });
+    trigger.addEventListener('click', requestCommandPalette);
+  }
+
+  // The palette island hydrates on idle; a click before that is remembered and
+  // replayed by the island on mount instead of being lost.
+  function requestCommandPalette() {
+    window.__sodopsPaletteRequested = true;
+    window.dispatchEvent(new CustomEvent('open-command-palette'));
+  }
+  window.__sodopsOpenPalette = requestCommandPalette;
+
+  // 7. Header gets a hairline once the page scrolls under it
+  function setupHeaderScroll() {
+    var header = document.getElementById('site-header');
+    if (!header) return;
+    var update = function () {
+      header.setAttribute('data-scrolled', String(window.scrollY > 8));
+    };
+    update();
+    if (!window.__sodopsHeaderBound) {
+      window.__sodopsHeaderBound = true;
+      window.addEventListener('scroll', function () {
+        var h = document.getElementById('site-header');
+        if (h) h.setAttribute('data-scrolled', String(window.scrollY > 8));
+      }, { passive: true });
+    }
   }
 
   // 6. Visual content editor: only fetched when ?edit=1 is present, so regular
@@ -193,6 +216,7 @@
     setupBlogInteractions();
     setupReadingProgressAndToc();
     setupCommandPaletteTrigger();
+    setupHeaderScroll();
     loadContentEditorIfRequested();
   }
 

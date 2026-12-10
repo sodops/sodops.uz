@@ -608,6 +608,32 @@ export async function getLatestStatusPerProject(
   }
 }
 
+export interface RecentCheck {
+  timestamp: string;
+  status: 'up' | 'down' | 'degraded';
+  status_code: number;
+  latency_ms: number;
+}
+
+/**
+ * The newest raw checks of one project (the 7-day log), newest first. Read-only; used by the
+ * home page's status console. Returns [] without a database or on any error.
+ */
+export async function getRecentChecks(db: D1Database | undefined, projectId: string, limit = 10): Promise<RecentCheck[]> {
+  if (!db) return [];
+  try {
+    const { results } = await db
+      .prepare(
+        'SELECT timestamp, status, status_code, latency_ms FROM uptime_checks WHERE project_id = ? ORDER BY timestamp DESC LIMIT ?'
+      )
+      .bind(projectId, limit)
+      .all();
+    return (results || []) as unknown as RecentCheck[];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Records an uptime check for a project in D1 (raw log, retained 7 days).
  */

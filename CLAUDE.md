@@ -16,7 +16,7 @@ Personal website and publishing platform for Sodiq (DevOps-oriented developer an
   - Cloudflare R2 (image uploads)
   - Cloudflare Cron Triggers (`scheduled()` handler in custom worker entrypoint)
   - Cloudflare Access (`Cf-Access-Jwt-Assertion` cryptographic verification defense-in-depth)
-- **Typography**: Inter (body/UI) & JetBrains Mono (code/status) self-hosted via `@fontsource`.
+- **Typography**: IBM Plex Sans (variable, body/UI/display) & IBM Plex Mono (status, code) self-hosted via `@fontsource-variable/ibm-plex-sans` and `@fontsource/ibm-plex-mono`.
 - **Package Manager**: `pnpm`.
 
 ---
@@ -45,16 +45,24 @@ pnpm todos           # List all TODO(sodiq) placeholders across the codebase
 
 ## 3. Design Tokens & Visual Principles
 
-- **Aesthetic**: Minimal, text-first (inspired by antfu.me). Narrow reading column (~65ch / 720px), generous whitespace, subtle 1px dividers.
-- **Accent Color**: **Terminal Emerald**
-  - Light mode: `#059669` (accent) / `#ECFDF5` (subtle)
-  - Dark mode: `#34D399` (accent) / `#064E3B` (subtle)
-- **Neutrals**: Slate/Zinc (`neutral-50` to `neutral-950`).
+- **Design system (tasteskill kit)**: the kit lives in `public/assets/` (`system.css`, `system.js`, `ui/`, `layout/`, `motion/`, `moments/`, `diagrams/`, `icons/`) and is loaded as plain files from `BaseLayout.astro`. **Never edit files under `public/assets/`** (the taste-skill gate fails on any edited kit file); change the look in `src/styles/global.css` or the markup.
+- **Cascade layers**: `@layer theme, base, kit, components, utilities;`. Kit CSS is imported into `layer(kit)`, so Tailwind utilities and our `@layer components` win over it; unlayered rules in `global.css` (palette, nav extras) win over everything. `motion/motion.css` is a plain unlayered `<link>`.
+- **Known collisions**: kit `.grid`, `.card`, `.group` and `main > section` (100svh screens) are reset for inner pages under `main.page` in `global.css`; Tailwind utilities that clash with kit classes (`start-*`, `end-*`, `container`, `collapse`, `ring`) are excluded with `@source not inline(...)`.
+- **Deal** (written at the top of `BaseLayout.astro`): `<html data-type="software" data-radius="sharp" data-ground="sky" data-buttons="arrow">`, hero `hero--centred` with a live status console, nav `nav--centre`, footer statement with the `close-word` ("sodops"), mark `arc`, moment `iris-opens` on the `#stack` band. No shader effect (WebGL is out of scope, section 4.8).
+- **Palette**: graphite with a safety-orange action, tokens `--p-*` per theme in `global.css`, exposed to Tailwind as `bg-paper`, `text-ink`, `text-muted`, `border-line`, `text-accent-ink`, `bg-accent-strong`/`text-on-accent`.
+  - Dark: bg `#18191b`, surface `#222427`, ink `#eff0f1`, muted `#a9abb0`, action `#ff4a1f`, accent text `#ff7a59`.
+  - Light: bg `#eff0f1`, surface `#e2e3e5`, ink `#18191b`, muted `#46484c`, action `#c43a12` (white text, 5.3:1), accent text `#b2350f`.
+  - Status colours: `--up`, `--degraded`, `--down` (GitHub-style greens, ambers, reds per theme).
+- **Components**: buttons are the kit pair `.btn.btn--primary` / `.btn.btn--secondary`; cards `.card`; links `.link`; status `.state.is-up|is-degraded|is-down`; mono `.eyebrow`/`.meta` labels in sentence case.
+- **Logos**: real brand marks (CC0, gilbarbara/logos) in `public/icons/` and `public/assets/icons/`, credits in `public/icons/icons-credits.json`; near-black marks get `.ic-ink` so they flip on dark.
+- **Motion**: the kit motion layer: the hero enters once (`[data-enter]`, `html.m-enter` set by `public/theme-init.js`), linked cards lift, buttons step and press, the `iris-opens` moment plays once in its own section, the monitoring diagram pulses. No scroll-triggered reveals elsewhere. Axe tests wait for `.hero.is-entered` before measuring contrast.
 - **Theme Handling**:
   - Default: System preference via `@media (prefers-color-scheme: dark)`.
-  - Manual toggle: Persisted in `localStorage.getItem('theme')`.
-  - Anti-FOUC: Inline `<script is:inline>` in `<head>` executes before rendering.
-  - Reduced Motion: Respect `prefers-reduced-motion: reduce` everywhere.
+  - Manual toggle: Persisted in `localStorage.getItem('theme')`; `theme-init.js` mirrors `.dark` to `html[data-tone]` for the kit.
+  - Anti-FOUC: external `public/theme-init.js` in `<head>` runs before rendering.
+  - No view transitions (`ClientRouter` removed): navigation is a full page load.
+  - Reduced Motion: Respect `prefers-reduced-motion: reduce` everywhere (the kit motion layer rests under it).
+- **Design checks**: `.taste-skill/` (git-ignored) holds the taste-skill gate state and `waivers.json`. Rerun the skill's `consistency.mjs` / `gate.mjs` against `pnpm preview` after visual changes.
 
 ---
 

@@ -145,52 +145,45 @@ const schemaOrgArticle = {
   <!-- Reading Progress Bar -->
   <div
     id="reading-progress"
-    class="fixed top-0 left-0 h-0.5 bg-emerald-500 z-50 transition-all duration-75 w-0 pointer-events-none"
+    class="fixed top-0 left-0 h-0.5 bg-accent z-50 transition-all duration-75 w-0 pointer-events-none"
     aria-hidden="true"
   ></div>
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" set:html={JSON.stringify(schemaOrgArticle)} />
 
-  <article class="space-y-8">
+  <article class="wrap"><div class="wrap-prose space-y-8 pb-16 pt-10 sm:pb-24 sm:pt-14">
     <!-- Back Navigation -->
     <div>
       <a
         href="/blog"
-        class="inline-flex items-center text-xs font-mono text-neutral-600 dark:text-neutral-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+        class="inline-flex min-h-11 items-center font-mono text-xs text-muted transition-colors hover:text-ink"
       >
         {strings.blog.backToBlog}
       </a>
     </div>
 
     <!-- Post Header -->
-    <header
-      class="space-y-3 pb-6 border-b border-neutral-200/60 dark:border-neutral-800/60"
-    >
-      <h1
-        class="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 font-sans leading-tight"
-      >
+    <header class="space-y-5 border-b border-line pb-8" data-enter>
+      <h1 class="page-title">
         <span data-post-id={postId || undefined}>{postTitle}</span>
       </h1>
 
-      <div
-        class="flex flex-wrap items-center gap-2 sm:gap-4 text-xs font-mono text-neutral-600 dark:text-neutral-400"
-      >
+      <div class="meta flex flex-wrap items-center gap-2 sm:gap-4">
         <time datetime={postPublishedAt.toISOString()}>
           {formatDate(postPublishedAt)}
         </time>
         <span>&middot;</span>
         <span>
-          {postReadingTime}
-          {strings.blog.readingTime}
+          {postReadingTime} {strings.blog.readingTime}
         </span>
-        <span>&middot;</span>
+        {postTags.length > 0 && <span>&middot;</span>}
         <div class="flex flex-wrap gap-1.5">
           {
             postTags.map((tag) => (
               <a
                 href={`/blog?tag=${encodeURIComponent(tag)}`}
-                class="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                class="hover:text-accent-ink dark:hover:text-accent transition-colors"
               >
                 #{tag}
               </a>
@@ -205,9 +198,9 @@ const schemaOrgArticle = {
       tocHeadings.length >= 2 && (
         <nav
           aria-label="Table of contents"
-          class="p-4 rounded-md border border-neutral-200/60 dark:border-neutral-800/60 bg-neutral-100/50 dark:bg-neutral-900/30 text-xs"
+          class="card p-5 text-sm"
         >
-          <div class="font-mono uppercase tracking-wider text-neutral-600 dark:text-neutral-400 mb-2 font-semibold">
+          <div class="eyebrow mb-3">
             {strings.blog.tableOfContents}
           </div>
           <ul class="space-y-1.5">
@@ -215,7 +208,7 @@ const schemaOrgArticle = {
               <li class={heading.depth === 3 ? 'pl-3' : ''}>
                 <a
                   href={`#${heading.slug}`}
-                  class="py-1 px-1 -mx-1 text-neutral-600 dark:text-neutral-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors line-clamp-1 block min-h-[24px]"
+                  class="py-1 px-1 -mx-1 text-muted hover:text-ink transition-colors line-clamp-1 block min-h-[24px]"
                 >
                   {heading.text}
                 </a>
@@ -228,26 +221,26 @@ const schemaOrgArticle = {
 
     <!-- Post Body (Pre-rendered content_html served with zero runtime Shiki overhead) -->
     <div
-      class="prose prose-neutral dark:prose-invert max-w-none text-[15px] sm:text-base leading-relaxed
-        prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-neutral-900 dark:prose-headings:text-neutral-100
-        prose-a:text-emerald-600 dark:prose-a:text-emerald-400 prose-a:underline prose-a:underline-offset-2 prose-a:decoration-emerald-500/40 hover:prose-a:decoration-emerald-500
+      class="prose prose-neutral dark:prose-invert max-w-none text-base sm:text-[1.0625rem] leading-relaxed
+        prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-ink prose-p:text-ink-2 prose-li:text-ink-2 prose-strong:text-ink
+        prose-a:text-accent-ink dark:prose-a:text-accent prose-a:underline prose-a:underline-offset-2 prose-a:decoration-emerald-500/40 hover:prose-a:decoration-emerald-500
         prose-code:font-mono prose-code:text-[13px] prose-code:before:content-none prose-code:after:content-none
-        prose-pre:bg-neutral-100 dark:prose-pre:bg-neutral-900/90 prose-pre:border prose-pre:border-neutral-200/80 dark:prose-pre:border-neutral-800"
+        prose-pre:bg-surface prose-pre:border prose-pre:border-line prose-pre:rounded-xl"
       set:html={contentHtml}
     />
 
     <!-- Divider -->
-    <hr class="border-neutral-200/60 dark:border-neutral-800/60" />
+    <hr class="border-line" />
 
     <!-- Post Footer Actions: Share & Feedback -->
     <div
-      class="flex flex-wrap items-center justify-between gap-4 text-xs font-mono text-neutral-500 dark:text-neutral-400"
+      class="flex flex-wrap items-center justify-between gap-4 meta"
     >
       <div class="flex items-center gap-2">
         <button
           type="button"
           id="share-btn"
-          class="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded border border-neutral-200 dark:border-neutral-800 hover:border-emerald-500/60 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors cursor-pointer"
+          class="btn btn--secondary btn--sm"
         >
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -263,7 +256,7 @@ const schemaOrgArticle = {
 
       <a
         href={`mailto:${strings.site.email}?subject=${encodeURIComponent(`Feedback on ${postTitle}`)}`}
-        class="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+        class="hover:text-accent-ink dark:hover:text-accent transition-colors"
       >
         Send feedback via email &rarr;
       </a>
@@ -272,18 +265,18 @@ const schemaOrgArticle = {
     <!-- Prev / Next Post Navigation -->
     <nav
       aria-label="Previous and Next post"
-      class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-neutral-200/60 dark:border-neutral-800/60"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2"
     >
       {
         prevPostLink ? (
           <a
             href={`/blog/${prevPostLink.slug}`}
-            class="p-3 rounded border border-neutral-200/60 dark:border-neutral-800/60 hover:border-emerald-500/50 transition-colors group flex flex-col justify-between"
+            class="card group flex flex-col justify-between p-4"
           >
-            <span class="text-[11px] font-mono text-neutral-600 dark:text-neutral-400 mb-1">
+            <span class="meta mb-1">
               &larr; {strings.blog.prevPost}
             </span>
-            <span class="text-sm font-medium text-neutral-900 dark:text-neutral-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors line-clamp-1">
+            <span class="font-medium text-ink group-hover:text-accent-ink dark:group-hover:text-accent transition-colors line-clamp-1">
               {prevPostLink.title}
             </span>
           </a>
@@ -296,17 +289,17 @@ const schemaOrgArticle = {
         nextPostLink && (
           <a
             href={`/blog/${nextPostLink.slug}`}
-            class="p-3 rounded border border-neutral-200/60 dark:border-neutral-800/60 hover:border-emerald-500/50 transition-colors group flex flex-col justify-between text-right sm:col-start-2"
+            class="card group flex flex-col justify-between p-4 text-right sm:col-start-2"
           >
-            <span class="text-[11px] font-mono text-neutral-600 dark:text-neutral-400 mb-1">
+            <span class="meta mb-1">
               {strings.blog.nextPost} &rarr;
             </span>
-            <span class="text-sm font-medium text-neutral-900 dark:text-neutral-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-1">
+            <span class="font-medium text-ink group-hover:text-accent-ink dark:group-hover:text-accent transition-colors line-clamp-1">
               {nextPostLink.title}
             </span>
           </a>
         )
       }
     </nav>
-  </article>
+  </div></article>
 </BaseLayout>

@@ -120,8 +120,10 @@ test.describe('Playwright User Flows & Micro-Interactions', () => {
     // Navigate to /uses
     await page.click('nav a[href="/uses"]');
     await expect(page).toHaveURL(/\/uses/);
+    // a full page load since the kit's scripts replaced view transitions: let the head script run
+    await page.waitForLoadState('domcontentloaded');
 
-    // Assert dark theme persisted across view transition
+    // Assert dark theme persisted across the navigation
     const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
     expect(isDark).toBe(true);
 

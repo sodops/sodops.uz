@@ -8,6 +8,8 @@ import { formatLastChecked } from '../lib/date-format';
 import { env } from 'cloudflare:workers';
 import { OPEN_SOURCE_PROJECTS, GITHUB_USER, repoUrl, mergeWithGitHub } from '../lib/open-source-projects';
 import { getPublicRepositories, type PublicRepository } from '../lib/github';
+import StatusPill from '../components/StatusPill.astro';
+import UptimeBars from '../components/UptimeBars.astro';
 
 export const prerender = false;
 
@@ -66,293 +68,174 @@ const avgUptime =
   title={getSiteCopy(Astro.locals,'projects.title')}
   description={getSiteCopy(Astro.locals,'projects.description')}
 >
-  <div class="space-y-8">
-    <!-- Header -->
-    <header class="space-y-2 pb-6 border-b border-neutral-200/60 dark:border-neutral-800/60">
-      <h1
-        class="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 font-sans"
-      >
+  <div class="wrap">
+    <header class="page-head" data-enter>
+      <p class="eyebrow">Live status &middot; open source</p>
+      <h1 class="page-title">
         <span data-edit-key="projects.title">{getSiteCopy(Astro.locals,'projects.title')}</span>
       </h1>
-      <p class="text-sm text-neutral-600 dark:text-neutral-400 max-w-xl">
+      <p class="lede max-w-2xl">
         <span data-edit-key="projects.description">{getSiteCopy(Astro.locals,'projects.description')}</span>
       </p>
     </header>
 
-    <!-- Global Platform Status Summary Banner -->
-    <section
-      class="p-4 sm:p-5 rounded-lg border border-neutral-200/80 dark:border-neutral-800/80 bg-white/50 dark:bg-neutral-900/40 space-y-4"
-    >
+    <!-- Global platform status -->
+    <section class="py-10 sm:py-12" aria-label="Platform status">
       {
         dbError && (
-          <div class="p-3 rounded bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-mono">
+          <div class="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 font-mono text-xs text-amber-800 dark:text-amber-300">
             <strong>Warning:</strong> {dbError}
           </div>
         )
       }
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <span class="relative flex h-3 w-3">
-            {
-              overallStatus === 'unknown' && (
-                <span class="relative inline-flex rounded-full h-3 w-3 bg-neutral-400" />
-              )
-            }
-            {
-              overallStatus === 'up' && (
-                <>
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
-                </>
-              )
-            }
-            {
-              overallStatus === 'degraded' && (
-                <>
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                  <span class="relative inline-flex rounded-full h-3 w-3 bg-amber-500" />
-                </>
-              )
-            }
-            {
-              overallStatus === 'down' && (
-                <>
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                  <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500" />
-                </>
-              )
-            }
-          </span>
-          <span class="text-sm font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 font-sans">
+      <div class="card grid overflow-hidden sm:grid-cols-[1.6fr_1fr_1fr_1fr]">
+        <div class="flex items-center gap-3 p-5 sm:p-6">
+          <span
+            class:list={[
+              'dot',
+              overallStatus === 'up' && 'is-up pulse',
+              overallStatus === 'degraded' && 'is-degraded',
+              overallStatus === 'down' && 'is-down',
+            ]}
+            aria-hidden="true"
+          />
+          <span class="text-lg font-semibold tracking-tight text-ink">
             {overallStatus === 'unknown' && 'Monitoring Status Unavailable'}
             {overallStatus === 'up' && 'All Systems Operational'}
             {overallStatus === 'degraded' && 'Partial System Degradation'}
             {overallStatus === 'down' && 'Service Outage Detected'}
           </span>
         </div>
-
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-neutral-600 dark:text-neutral-400">
-          <span>{totalServices} Monitored Endpoints</span>
-          <span>&middot;</span>
-          <span>{avgUptime ? `${avgUptime}% Avg 30-Day Uptime` : 'Awaiting Initial Checks'}</span>
+        <div class="border-t border-line p-5 sm:border-t-0 sm:border-l sm:p-6">
+          <p class="meta">Monitored endpoints</p>
+          <p class="mt-1 text-2xl font-semibold tracking-tight text-ink">{totalServices}</p>
+        </div>
+        <div class="border-t border-line p-5 sm:border-t-0 sm:border-l sm:p-6">
+          <p class="meta">Avg 30-day uptime</p>
+          <p class="mt-1 text-2xl font-semibold tracking-tight text-ink">{avgUptime ? `${avgUptime}%` : '—'}</p>
+          {!avgUptime && <p class="meta mt-1">Awaiting initial checks</p>}
+        </div>
+        <div class="border-t border-line p-5 sm:border-t-0 sm:border-l sm:p-6">
+          <p class="meta">Check interval</p>
+          <p class="mt-1 text-2xl font-semibold tracking-tight text-ink">5 min</p>
         </div>
       </div>
     </section>
 
-    <!-- Projects List -->
-    <section class="space-y-6">
+    <!-- Monitored projects -->
+    <section class="space-y-4 pb-16 sm:pb-20" aria-label="Monitored projects">
       {
         projects.length === 0 ? (
-          <p class="py-12 text-center text-sm text-neutral-600 dark:text-neutral-400">
+          <p class="card py-12 text-center text-sm text-muted">
             {dbError ? 'Projects are temporarily unavailable. Please try again shortly.' : 'No projects published yet.'}
           </p>
         ) : (
           projects.map((project) => (
-            <article class="p-5 rounded-lg border border-neutral-200/70 dark:border-neutral-800/70 bg-white/40 dark:bg-neutral-900/30 hover:border-emerald-500/40 transition-colors space-y-4">
-              {/* Project Header Row */}
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                  <span
-                    class:list={[
-                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono uppercase tracking-wider',
-                      project.current_status === 'up'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'
-                        : project.current_status === 'degraded'
-                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300'
-                          : project.current_status === 'down'
-                            ? 'bg-red-100 text-red-800 dark:bg-red-950/80 dark:text-red-300'
-                            : project.current_status === 'paused'
-                              ? 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'
-                              : 'bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-400',
-                    ]}
-                  >
-                    <span
-                      class:list={[
-                        'w-1.5 h-1.5 rounded-full',
-                        project.current_status === 'up'
-                          ? 'bg-emerald-500'
-                          : project.current_status === 'degraded'
-                            ? 'bg-amber-500'
-                            : project.current_status === 'down'
-                              ? 'bg-red-500'
-                              : 'bg-neutral-400',
-                      ]}
-                    />
-                    {project.current_status === 'up'
-                      ? strings.projects.statusUp
-                      : project.current_status === 'degraded'
-                        ? strings.projects.statusDegraded
-                        : project.current_status === 'down'
-                          ? strings.projects.statusDown
-                          : project.current_status === 'paused'
-                            ? 'Coming soon'
-                            : 'No data yet'}
-                  </span>
-
-                  <h2 class="text-base font-semibold text-neutral-900 dark:text-neutral-100 font-sans">
+            <article class="card overflow-hidden">
+              <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1fr_17rem] lg:gap-10">
+                <div class="min-w-0 space-y-4">
+                  <div class="flex flex-wrap items-center gap-3">
+                    <StatusPill status={project.current_status} />
+                    {project.latest_metadata && project.check_type === 'minecraft' && project.current_status !== 'paused' && (() => {
+                      try {
+                        const meta = JSON.parse(project.latest_metadata);
+                        return meta.error ? (
+                          <span class="chip">Status: {meta.error}</span>
+                        ) : (
+                          <span class="chip">online &middot; {meta.players_online ?? 0}/{meta.players_max ?? 0} &middot; {meta.version || 'Minecraft'}</span>
+                        );
+                      } catch {
+                        return null;
+                      }
+                    })()}
+                  </div>
+                  <h2 class="text-2xl font-semibold tracking-tight text-ink">
                     <a
                       href={project.url}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Visit ${project.name}`}
-                      class="hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors inline-flex items-center gap-1"
+                      class="group inline-flex items-center gap-2 transition-colors hover:text-accent-ink dark:hover:text-accent"
                     >
                       <span data-project-id={project.id} data-project-field="name">{project.name}</span>
-                      <svg
-                        class="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 inline"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        stroke-width="2"
-                        aria-hidden="true"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                        />
-                      </svg>
+                      <span aria-hidden="true" class="text-base text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">&#8599;</span>
                     </a>
                   </h2>
+                  <p class="max-w-2xl leading-relaxed text-ink-2" data-project-id={project.id} data-project-field="description">
+                    {project.description}
+                  </p>
+                  <div class="flex flex-wrap gap-1.5">
+                    {project.tech_tags.map((tag) => <span class="chip">{tag}</span>)}
+                  </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-neutral-600 dark:text-neutral-400">
+                <dl class="grid grid-cols-2 gap-x-6 gap-y-4 self-start rounded-xl border border-line bg-sunken/60 p-4 text-sm lg:grid-cols-1">
                   {project.current_status === 'paused' ? (
-                    <span>Status: Coming soon</span>
+                    <div class="col-span-2 lg:col-span-1">
+                      <dt class="meta">Status</dt>
+                      <dd class="mt-0.5 font-medium text-ink">Coming soon</dd>
+                    </div>
                   ) : (
                     <>
+                      <div>
+                        <dt class="meta">{strings.projects.uptime30d}</dt>
+                        <dd class="mt-0.5 font-medium text-ink">
+                          {project.has_history && project.uptime_percentage_30d !== null ? `${project.uptime_percentage_30d}%` : 'No data yet'}
+                        </dd>
+                      </div>
                       {project.latest_latency_ms !== null && (
-                        <span>
-                          {strings.projects.latency}:{' '}
-                          <span class="text-neutral-900 dark:text-neutral-100 font-medium">
-                            {project.latest_latency_ms}ms
-                          </span>
-                        </span>
+                        <div>
+                          <dt class="meta">{strings.projects.latency}</dt>
+                          <dd class="mt-0.5 font-medium text-ink">{project.latest_latency_ms}ms</dd>
+                        </div>
                       )}
-                      {project.latest_latency_ms !== null && <span>&middot;</span>}
-                      <span>
-                        {strings.projects.uptime30d}:{' '}
-                        <span class="text-emerald-700 dark:text-emerald-400 font-medium">
-                          {project.has_history && project.uptime_percentage_30d !== null
-                            ? `${project.uptime_percentage_30d}%`
-                            : 'No data yet'}
-                        </span>
-                      </span>
+                      <div class="col-span-2 lg:col-span-1">
+                        <dt class="meta">Last checked</dt>
+                        <dd class="mt-0.5 text-ink-2">
+                          {formatLastChecked(project.latest_check_at)}
+                          {project.current_status === 'unknown' && <span class="block text-xs text-muted">Latest monitoring data is unavailable or stale.</span>}
+                        </dd>
+                      </div>
                     </>
                   )}
                   {project.repo_url && (
-                    <>
-                      <span>&middot;</span>
-                      <a
+                    <div class="col-span-2 lg:col-span-1">
+                      <dt class="sr-only">{strings.projects.viewSource}</dt>
+                      <dd><a
                         href={project.repo_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
+                        class="link text-sm"
                         title={strings.projects.viewSource}
                         aria-label={`View source code for ${project.name}`}
                       >
-                        Source &rarr;
-                      </a>
-                    </>
+                        Source
+                      </a></dd>
+                    </div>
                   )}
-                </div>
+                </dl>
               </div>
 
-              {project.status !== 'paused' && (
-                <p class="text-xs text-neutral-600 dark:text-neutral-400">
-                  Last checked: {formatLastChecked(project.latest_check_at)}
-                  {project.current_status === 'unknown' && (
-                    <span> · Latest monitoring data is unavailable or stale.</span>
-                  )}
-                </p>
-              )}
-
-              {/* Description */}
-              <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed" data-project-id={project.id} data-project-field="description">
-                {project.description}
-              </p>
-
-              {/* Minecraft or Protocol Metadata Badge */}
-              {(() => {
-                if (project.current_status === 'paused' || !project.latest_metadata) return null;
-                try {
-                  const meta = JSON.parse(project.latest_metadata);
-                  if (project.check_type === 'minecraft') {
-                    if (meta.error) {
-                      return (
-                        <div class="flex items-center gap-2 text-[11px] font-mono text-neutral-700 dark:text-neutral-300 bg-neutral-100 dark:bg-neutral-800/60 px-2.5 py-1 rounded border border-neutral-200/60 dark:border-neutral-700/60 w-fit">
-                          <span>Status: {meta.error}</span>
-                        </div>
-                      );
-                    }
-                    return (
-                      <div class="flex items-center gap-2 text-[11px] font-mono text-neutral-700 dark:text-neutral-300 bg-neutral-100/80 dark:bg-neutral-800/60 px-2.5 py-1 rounded border border-neutral-200/50 dark:border-neutral-700/50 w-fit">
-                        <span class="text-emerald-700 dark:text-emerald-400 font-semibold">
-                          online &middot; {meta.players_online ?? 0}/{meta.players_max ?? 0} &middot; {meta.version || 'Minecraft'}
-                        </span>
-                      </div>
-                    );
-                  }
-                } catch {
-                  return null;
-                }
-                return null;
-              })()}
-
-              {/* Tech Tags */}
-              <div class="flex flex-wrap gap-1.5 pt-1">
-                {project.tech_tags.map((tag) => (
-                  <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800/80 text-neutral-700 dark:text-neutral-300 border border-neutral-200/60 dark:border-neutral-700/60">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-
-              {/* 30-Day Uptime Bar Graph */}
-              <div class="pt-3 border-t border-neutral-200/60 dark:border-neutral-800/60 space-y-1.5">
+              <div class="border-t border-line bg-sunken/40 px-5 py-4 sm:px-7">
                 {project.current_status === 'paused' ? (
-                  <div class="py-2.5 px-3 rounded bg-neutral-100/60 dark:bg-neutral-800/40 text-[11px] font-mono text-neutral-600 dark:text-neutral-400 flex items-center justify-between">
+                  <p class="meta flex flex-wrap justify-between gap-2">
                     <span>Status: Coming soon</span>
-                    <span class="text-[10px] text-neutral-600 dark:text-neutral-400">Scheduled checks paused</span>
-                  </div>
+                    <span>Scheduled checks paused</span>
+                  </p>
                 ) : project.has_history ? (
-                  <>
-                    <div class="flex items-center gap-[3px] h-6 w-full" role="img" aria-label="30-day uptime history. Green means operational, amber degraded, red outage, gray no data.">
-                      {project.uptime_history_30d.map((day) => {
-                        const dayLabel =
-                          day.status === 'none'
-                            ? `${day.date}: No checks recorded`
-                            : `${day.date}: ${day.status.toUpperCase()} (${day.percent}% available${day.avgLatency !== undefined ? `, avg ${day.avgLatency}ms` : ''})`;
-                        return (
-                          <div
-                            aria-hidden="true"
-                            title={dayLabel}
-                            class:list={[
-                              'flex-1 h-full rounded-[2px] transition-transform hover:scale-y-125 focus:scale-y-125 focus:outline-none focus:ring-1 focus:ring-emerald-400 cursor-pointer',
-                              day.status === 'up'
-                                ? 'bg-emerald-500/80 hover:bg-emerald-400'
-                                : day.status === 'degraded'
-                                  ? 'bg-amber-500/80 hover:bg-amber-400'
-                                  : day.status === 'down'
-                                    ? 'bg-red-500/80 hover:bg-red-400'
-                                    : 'bg-neutral-200/50 dark:bg-neutral-800/50',
-                            ]}
-                          />
-                        );
-                      })}
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-neutral-600 dark:text-neutral-400">
+                  <div class="space-y-2">
+                    <UptimeBars history={project.uptime_history_30d} />
+                    <p class="meta flex flex-wrap items-center justify-between gap-2">
                       <span>30 days ago</span>
-                      <span>Checked every 5m via Cloudflare Cron</span>
+                      <span class="max-sm:hidden">Checked every 5m via Cloudflare Cron</span>
                       <span>Today</span>
-                    </div>
-                  </>
-                ) : (
-                  <div class="py-2.5 px-3 rounded bg-neutral-100/60 dark:bg-neutral-800/40 text-[11px] font-mono text-neutral-600 dark:text-neutral-400 flex items-center justify-between">
-                    <span>Uptime history: No data yet</span>
-                    <span class="text-[10px] text-neutral-600 dark:text-neutral-400">Awaiting scheduled cron checks</span>
+                    </p>
                   </div>
+                ) : (
+                  <p class="meta flex flex-wrap justify-between gap-2">
+                    <span>Uptime history: No data yet</span>
+                    <span>Awaiting scheduled cron checks</span>
+                  </p>
                 )}
               </div>
             </article>
@@ -360,74 +243,70 @@ const avgUptime =
         )
       }
     </section>
+  </div>
 
-    <!-- Open source repositories (static list, not monitored) -->
-    <section aria-labelledby="open-source-heading" class="space-y-4 pt-6 border-t border-neutral-200/60 dark:border-neutral-800/60">
-      <div class="space-y-1">
-        <h2 id="open-source-heading" class="text-lg font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 font-sans">
-          {strings.projects.openSourceTitle}
-        </h2>
-        <p class="text-sm text-neutral-600 dark:text-neutral-400 max-w-xl">
-          {strings.projects.openSourceDescription}
-        </p>
+  <!-- Open source repositories (not monitored) -->
+  <section aria-labelledby="open-source-heading" class="border-t border-line bg-surface/50">
+    <div class="wrap py-16 sm:py-20">
+      <div class="section-head section-head--row">
+        <div class="space-y-2">
+          <h2 id="open-source-heading" class="section-title">{strings.projects.openSourceTitle}</h2>
+          <p class="max-w-xl text-muted">{strings.projects.openSourceDescription}</p>
+        </div>
+        <a
+          href={`https://github.com/${GITHUB_USER}?tab=repositories`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="link text-sm"
+        >
+          {openSource.publicRepoCount
+            ? strings.projects.allReposCount.replace('{count}', String(openSource.publicRepoCount))
+            : strings.projects.allRepos}
+        </a>
       </div>
-      <ul class="divide-y divide-neutral-200/60 dark:divide-neutral-800/60">
+      <ul class="grid gap-4 md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2">
         {openSource.projects.map((project) => (
-          <li class="py-4 space-y-2">
-            <h3 class="text-sm font-semibold text-neutral-900 dark:text-neutral-100 font-sans">
-              <a
-                href={repoUrl(project)}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors"
-              >
-                {project.name}
-                <span class="ml-1.5 text-xs font-mono font-normal text-neutral-500 dark:text-neutral-400">{GITHUB_USER}/{project.repo}</span>
-              </a>
-              {project.live && project.live.stars > 0 && (
-                <span class="ml-2 text-xs font-mono font-normal text-neutral-500 dark:text-neutral-400" title={strings.projects.repoStars}>
-                  <span aria-hidden="true">★</span> {project.live.stars}<span class="sr-only"> {strings.projects.repoStars}</span>
+          <li>
+            <a href={repoUrl(project)} target="_blank" rel="noopener noreferrer" class="card group flex h-full flex-col gap-4 p-5 sm:p-6">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <h3 class="text-lg font-semibold tracking-tight text-ink transition-colors group-hover:text-accent-ink dark:group-hover:text-accent">
+                  {project.name}
+                </h3>
+                <span class="meta">
+                  {GITHUB_USER}/{project.repo}
+                  {project.live && project.live.stars > 0 && (
+                    <span class="ml-2" title={strings.projects.repoStars}>
+                      <span aria-hidden="true">★</span> {project.live.stars}<span class="sr-only"> {strings.projects.repoStars}</span>
+                    </span>
+                  )}
                 </span>
-              )}
-            </h3>
-            <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">{project.description}</p>
-            <div class="flex flex-wrap items-center gap-1.5">
-              {project.live?.archived && (
-                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/60">
-                  {strings.projects.repoArchived}
-                </span>
-              )}
-              {project.tags.map((tag) => (
-                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800/80 text-neutral-700 dark:text-neutral-300 border border-neutral-200/60 dark:border-neutral-700/60">
-                  {tag}
-                </span>
-              ))}
-            </div>
+              </div>
+              <p class="text-sm leading-relaxed text-muted">{project.description}</p>
+              <div class="mt-auto flex flex-wrap gap-1.5">
+                {project.live?.archived && (
+                  <span class="chip border-amber-300 text-amber-800 dark:border-amber-800 dark:text-amber-300">{strings.projects.repoArchived}</span>
+                )}
+                {project.tags.map((tag) => <span class="chip">{tag}</span>)}
+              </div>
+            </a>
           </li>
         ))}
       </ul>
-      <a
-        href={`https://github.com/${GITHUB_USER}?tab=repositories`}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-block text-xs font-mono text-emerald-700 dark:text-emerald-400 hover:underline"
-      >
-        {openSource.publicRepoCount
-          ? strings.projects.allReposCount.replace('{count}', String(openSource.publicRepoCount))
-          : strings.projects.allRepos} &rarr;
-      </a>
-    </section>
+    </div>
+  </section>
 
-    <!-- Architecture Explanation Callout -->
-    <footer class="pt-6 border-t border-neutral-200/60 dark:border-neutral-800/60">
-      <div class="p-4 rounded border border-neutral-200/60 dark:border-neutral-800/60 bg-neutral-100/40 dark:bg-neutral-900/20 text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed space-y-1 font-mono">
-        <div class="font-semibold text-neutral-800 dark:text-neutral-200">
-          How this monitoring works:
-        </div>
+  <!-- How the monitoring works -->
+  <section class="wrap py-16 sm:py-20" aria-labelledby="monitoring-heading">
+    <div class="grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+      <h2 id="monitoring-heading" class="section-title">How this monitoring works</h2>
+      <div class="space-y-4 leading-relaxed text-ink-2">
         <p>
-          Status checks run automatically every 5 minutes in a Cloudflare Worker via Cron Triggers (<code class="text-[11px] text-neutral-800 dark:text-neutral-200">*/5 * * * *</code>). Pings are dispatched concurrently to project health targets, and round-trip latencies are stored in Cloudflare D1. Public pages serve edge-cached aggregated metrics with zero runtime overhead.
+          Status checks run automatically every 5 minutes in a Cloudflare Worker via Cron Triggers
+          (<code class="rounded bg-sunken px-1.5 py-0.5 text-[0.8em] text-ink">*/5 * * * *</code>). Pings are dispatched
+          concurrently to project health targets, and round-trip latencies are stored in Cloudflare D1.
         </p>
+        <p class="text-muted">Public pages serve edge-cached aggregated metrics with zero runtime overhead.</p>
       </div>
-    </footer>
-  </div>
+    </div>
+  </section>
 </BaseLayout>

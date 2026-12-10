@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { strings } from '../lib/strings';
-import { getSiteCopy } from '../lib/site-content';
+import { getSiteCopy, type SiteCopyKey } from '../lib/site-content';
 
 import { getCollection } from 'astro:content';
 
@@ -12,9 +12,11 @@ export const prerender = false;
 // Allows Phase 3 admin to call Astro.cache.invalidate({ tags: ['blog', 'home'] })
 // for instant CDN purge on post save. routeRules in astro.config.mjs seeds the
 // defaults; this call adds the home-specific tag and can override maxAge per request.
-Astro.cache.set({ maxAge: 60, swr: 300, tags: ['home', 'blog'] });
+Astro.cache.set({ maxAge: 60, swr: 300, tags: ['home', 'blog', 'projects'] });
 
-import { getPublishedPosts, getFeaturedProjects } from '../lib/db';
+import { getPublishedPosts, getProjectsWithStatus, getRecentChecks, type ProjectWithStatus, type RecentCheck } from '../lib/db';
+import { OPEN_SOURCE_PROJECTS, GITHUB_USER, repoUrl } from '../lib/open-source-projects';
+import UptimeBars from '../components/UptimeBars.astro';
 
 import { env } from 'cloudflare:workers';
 
@@ -73,215 +75,324 @@ const personJsonLd = {
   },
 };
 
-let dbFeatured: any[] = [];
+// Live monitoring data for the hero console (same source as /projects).
+let monitored: ProjectWithStatus[] = [];
 if (env?.DB) {
   try {
-    dbFeatured = await getFeaturedProjects(env.DB);
+    monitored = await getProjectsWithStatus(env.DB);
   } catch (err) {
-    console.warn('[Home Page] D1 getFeaturedProjects failed, using fallback:', err);
+    console.warn('[Home Page] D1 getProjectsWithStatus failed, using fallback:', err);
   }
 }
-const featuredProjects =
-  dbFeatured.length > 0
-    ? dbFeatured
+type ConsoleRow = Pick<
+  ProjectWithStatus,
+  'name' | 'url' | 'current_status' | 'latest_latency_ms' | 'uptime_percentage_30d' | 'uptime_history_30d' | 'has_history'
+>;
+const consoleRows: ConsoleRow[] =
+  monitored.length > 0
+    ? monitored
     : [
         {
           name: 'sodops.uz',
-          description:
-            'Personal publishing platform, minimal blog, and edge status monitor built on Astro & Cloudflare Workers.',
           url: 'https://sodops.uz',
-          tech_tags: ['Astro', 'Cloudflare D1', 'Tailwind CSS'],
-          current_status: 'unknown' as const,
-        },
-        {
-          name: 'mc.sodops.uz',
-          description:
-            'Minecraft server status & web gateway.',
-          url: 'https://mc.sodops.uz',
-          tech_tags: ['Infrastructure', 'Self-Hosted'],
-          current_status: 'unknown' as const,
+          current_status: 'unknown',
+          latest_latency_ms: null,
+          uptime_percentage_30d: null,
+          uptime_history_30d: [],
+          has_history: false,
         },
       ];
+const liveRows = consoleRows.filter((p) => p.current_status !== 'paused');
+const allUp = liveRows.length > 0 && liveRows.every((p) => p.current_status === 'up');
+
+const stack = [
+  { name: 'Docker', icon: 'docker', href: 'https://www.docker.com' },
+  { name: 'Kubernetes (k3s)', icon: 'kubernetes', href: 'https://k3s.io' },
+  { name: 'Prometheus', icon: 'prometheus', href: 'https://prometheus.io' },
+  { name: 'Grafana', icon: 'grafana', href: 'https://grafana.com' },
+  { name: 'Cloudflare Workers', icon: 'cloudflare-workers', href: 'https://workers.cloudflare.com' },
+  { name: 'GitHub Actions', icon: 'github-actions', href: 'https://github.com/features/actions' },
+  { name: 'Astro', icon: 'astro', href: 'https://astro.build', ink: true },
+  { name: 'Linux', icon: 'linux-tux', href: 'https://kernel.org' },
+];
+
+// the uses page's three groups, each item with its real mark (public/icons)
+const usesGroups = [
+  { id: 'cloud', items: ['cloudflare-workers', 'cloudflare', 'github-actions'] },
+  { id: 'dev', items: ['astro', 'tailwindcss', 'playwright'] },
+  { id: 'infra', items: ['docker', 'prometheus', 'linux-tux'] },
+];
+const featured = OPEN_SOURCE_PROJECTS[0];
+// each repository's stack as real marks (public/assets/icons, fetched with the kit's icons.mjs)
+const TAG_MARKS: Record<string, string> = {
+  Prometheus: 'prometheus', Grafana: 'grafana', 'Docker Compose': 'docker', Docker: 'docker', Python: 'python',
+  'Next.js': 'nextjs', TypeScript: 'typescript', Supabase: 'supabase', PostgreSQL: 'postgres',
+  Bash: 'bash', GTK4: 'gtk', Wayland: 'wayland', Nix: 'nixos', NixOS: 'nixos', 'Home Manager': 'nixos',
+};
+const marksFor = (tags: string[]) => [...new Set(tags.map((t) => TAG_MARKS[t]).filter(Boolean))].slice(0, 3);
+const leadPost = recentPosts[0];
+const lead = liveRows[0] ?? consoleRows[0];
+const leadId = (lead as Partial<ProjectWithStatus>).id;
+// four rows: the most the hero window shows whole at 1440x900 (its foot fades out under the fold)
+const recentChecks: RecentCheck[] = env?.DB && leadId ? await getRecentChecks(env.DB, leadId, 4) : [];
+const checkTime = (ts: string) => {
+  const d = new Date(ts.includes('T') ? ts : `${ts.replace(' ', 'T')}Z`);
+  return Number.isNaN(d.getTime()) ? ts : `${d.toISOString().slice(11, 16)} UTC`;
+};
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+};
+const pct = (v: number | null) => (v === null ? 'no data' : `${v.toFixed(2)}%`);
+const ms = (v: number | null) => (v === null ? 'no data' : `${v} ms`);
+const consoleLabel = `Live status of ${liveRows.length} monitored ${liveRows.length === 1 ? 'site' : 'sites'}: ${liveRows
+  .map((p) => `${p.name} ${p.current_status}`)
+  .join(', ')}. Checked every 5 minutes.`;
+
+// The lanes diagram of /projects' monitoring (diagrams.md, preset lanes-deploy rewritten).
+const monitorDiagram = {
+  layout: 'lanes',
+  alt: 'A cron trigger starts the Worker every five minutes; it writes the result to D1, purges the cached pages and updates the status page.',
+  curve: 'curve',
+  input: { label: 'Cron', icon: 'ui:clock', meta: '5 min' },
+  core: { label: 'Worker', icon: 'cloudflare-workers' },
+  lanes: [
+    { label: 'History', icon: 'ui:database', meta: 'D1', done: true },
+    { label: 'Purge', icon: 'cloudflare', meta: 'cache', done: true },
+    { label: 'Status', icon: 'ui:globe', meta: 'page', done: true },
+  ],
+};
 ---
 
-<BaseLayout title={strings.site.title}>
-  <!-- Person JSON-LD Schema -->
+<BaseLayout title={strings.site.title} closing>
   <script type="application/ld+json" set:html={JSON.stringify(personJsonLd)} />
 
-  <!-- Intro Prose Section -->
-  <section
-    class="space-y-5 text-neutral-800 dark:text-neutral-200 leading-relaxed text-[15px] sm:text-base"
-  >
-    <h1
-      class="text-3xl sm:text-[44px] sm:leading-[1.15] font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 font-sans"
-    >
-      <span data-edit-key="home.greeting">{getSiteCopy(Astro.locals, 'home.greeting')}</span>
-    </h1>
-
-    <p data-edit-key="home.intro">{getSiteCopy(Astro.locals, 'home.intro')}</p>
-    <p data-edit-key="home.focus">{getSiteCopy(Astro.locals, 'home.focus')}</p>
-
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-600 dark:text-neutral-400" aria-label="Technologies I work with">
-      <span class="font-mono">Stack:</span>
-      <a href="https://www.docker.com" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-emerald-700 dark:hover:text-emerald-400">Docker</a>
-      <span aria-hidden="true">·</span>
-      <a href="https://k3s.io" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-emerald-700 dark:hover:text-emerald-400">Kubernetes</a>
-      <span aria-hidden="true">·</span>
-      <a href="https://prometheus.io" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-emerald-700 dark:hover:text-emerald-400">Prometheus</a>
-      <span aria-hidden="true">·</span>
-      <a href="https://grafana.com" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-emerald-700 dark:hover:text-emerald-400">Grafana</a>
-      <span aria-hidden="true">·</span>
-      <a href="https://cloudflare.com" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-emerald-700 dark:hover:text-emerald-400">Cloudflare</a>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-3 pt-2" aria-label="Explore my work">
-      <a href="/projects" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-neutral-950 dark:hover:bg-emerald-400 transition-colors">
-        <span data-edit-key="home.projectsCta">{getSiteCopy(Astro.locals,'home.projectsCta')}</span> <span aria-hidden="true" class="ml-2">&rarr;</span>
-      </a>
-      <a href="mailto:me@sodops.uz" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 dark:border-neutral-700 px-5 py-2.5 text-sm font-medium text-neutral-900 dark:text-neutral-100 hover:border-emerald-600 dark:hover:border-emerald-400 transition-colors">
-        <span data-edit-key="home.contactCta">{getSiteCopy(Astro.locals,'home.contactCta')}</span>
-      </a>
-      <a href={strings.site.github} target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center px-2 text-sm font-medium text-emerald-700 dark:text-emerald-400 underline underline-offset-4">
-        GitHub <span class="sr-only">(opens in a new tab)</span>
-      </a>
-    </div>
-
-    <!-- "What I'm Doing Now" Callout -->
-    <div
-      class="pt-2 text-sm text-neutral-600 dark:text-neutral-400 flex items-center gap-2"
-    >
-      <span
-        class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
-        aria-hidden="true"></span>
-      <span>
-        <span data-edit-key="home.nowTeaser">{getSiteCopy(Astro.locals,'home.nowTeaser')}</span>
-        <a
-          href="/now"
-          class="text-emerald-700 dark:text-emerald-400 font-medium hover:underline ml-1"
-        >
-          <span data-edit-key="home.nowLinkText">{getSiteCopy(Astro.locals,'home.nowLinkText')}</span> &rarr;
-        </a>
-      </span>
+  <!-- hero-centred (dealt): the pill, the greeting, the intro, two actions, then the live status
+       console in the lit frame (the site's own product: the monitoring it runs) -->
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text">
+        <div class="hero__c">
+          <a class="pill" href="/projects">
+            <span>{allUp ? 'All monitored sites are up' : 'Live status of my sites'}</span>
+            <span class="muted">Checked every 5 minutes</span>
+          </a>
+          <h1 id="hero-h"><span data-edit-key="home.greeting">{getSiteCopy(Astro.locals, 'home.greeting')}</span><br />{strings.home.headline}</h1>
+          <p class="hero__lead" data-edit-key="home.intro">{getSiteCopy(Astro.locals, 'home.intro')}</p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href={`mailto:${strings.site.email}`} data-edit-key="home.contactCta">{getSiteCopy(Astro.locals, 'home.contactCta')}</a>
+            <a class="btn btn--secondary" href="/projects" data-edit-key="home.projectsCta">{getSiteCopy(Astro.locals, 'home.projectsCta')}</a>
+          </div>
+        </div>
+        <div class="hero__window" role="img" aria-label={consoleLabel}>
+          <div class="ly-piece ui console" aria-hidden="true">
+            <div class="console__bar">
+              <img class="console__fav" src="/favicon.svg" alt="" width="16" height="16" />
+              <span class="console__title">sodops.uz / status</span>
+              <span class="console__sp"></span>
+              <span>{liveRows.length} {liveRows.length === 1 ? 'endpoint' : 'endpoints'}</span>
+              <span class:list={['state', allUp ? 'is-up' : 'is-degraded']}>{allUp ? 'all up' : 'attention'}</span>
+            </div>
+            <div class="console__body">
+              <div class="console__list">
+                <div class="console__cols"><span>Check</span><span>Code</span><span>Latency</span></div>
+                {
+                  recentChecks.length > 0 ? (
+                    recentChecks.map((c, i) => (
+                      <div class:list={['console__row', i === 0 && 'is-on']}>
+                        <span class:list={['state', `is-${c.status}`]}>{checkTime(c.timestamp)}</span>
+                        <span class="console__sub">{c.status_code}</span>
+                        <span class="console__sub">{c.latency_ms} ms</span>
+                      </div>
+                    ))
+                  ) : (
+                    <div class="console__row is-on">
+                      <span class="state is-unknown">No checks yet</span>
+                      <span class="console__sub">-</span>
+                      <span class="console__sub">-</span>
+                    </div>
+                  )
+                }
+              </div>
+              <div class="console__open">
+                <div class="console__head">
+                  <b>{lead.name}</b>
+                  <span class="console__sub">{hostOf(lead.url)}</span>
+                </div>
+                <dl class="console__stats">
+                  <div><dt>30-day uptime</dt><dd>{pct(lead.uptime_percentage_30d)}</dd></div>
+                  <div><dt>Latency</dt><dd>{ms(lead.latest_latency_ms)}</dd></div>
+                  <div><dt>Interval</dt><dd>5 min</dd></div>
+                </dl>
+                <div class="console__bars">
+                  <span class="console__sub">Last 30 days</span>
+                  <UptimeBars history={lead.uptime_history_30d} />
+                </div>
+                <div class="console__sites">
+                  {
+                    consoleRows.map((p) => (
+                      <div>
+                        <span>{p.name}</span>
+                        <span class:list={['state', `is-${p.current_status}`]}>{p.current_status === 'paused' ? 'coming soon' : p.current_status}</span>
+                      </div>
+                    ))
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- Divider -->
-  <hr class="my-10 border-neutral-200/60 dark:border-neutral-800/60" />
-
-  <!-- Recent Writing -->
-  <section class="space-y-6">
-    <div class="flex items-center justify-between">
-      <h2
-        class="text-xs font-mono uppercase tracking-wider text-neutral-600 dark:text-neutral-400"
-      >
-        <span data-edit-key="home.latestPosts">{getSiteCopy(Astro.locals,'home.latestPosts')}</span>
-      </h2>
-      <a
-        href="/blog"
-        class="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline"
-      >
-        <span data-edit-key="home.allPosts">{getSiteCopy(Astro.locals,'home.allPosts')}</span> &rarr;
-      </a>
-    </div>
-
-    <div class="space-y-4">
+  <!-- writing (split-text-left): the words and what I am doing now on the left, the latest post set
+       large in the lit frame on the right -->
+  <section class="section" id="writing" aria-labelledby="writing-h">
+    <div class="wrap grid">
+      <div class="span-5 stack-5">
+        <h2 id="writing-h" data-edit-key="home.latestPosts">{getSiteCopy(Astro.locals, 'home.latestPosts')}</h2>
+        <p class="t-lead">{strings.blog.description}</p>
+        {
+          recentPosts.length > 0 && (
+            <ol class="posts">
+              {recentPosts.map((post) => (
+                <li>
+                  <a class="post-row" href={`/blog/${post.slug}`}>
+                    <time class="meta" datetime={post.published_at.toISOString()}>{formatDate(post.published_at)}</time>
+                    <span class="t-card">{post.title}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          )
+        }
+        <div class="now-block">
+          <p class="t-card">Now</p>
+          <p data-edit-key="home.nowTeaser">{getSiteCopy(Astro.locals, 'home.nowTeaser')}</p>
+          <a class="link" href="/now" data-edit-key="home.nowLinkText">{getSiteCopy(Astro.locals, 'home.nowLinkText')}</a>
+        </div>
+        <a class="link" href="/blog" data-edit-key="home.allPosts">{getSiteCopy(Astro.locals, 'home.allPosts')}</a>
+      </div>
       {
-        recentPosts.map((post) => (
-          <article class="group relative flex flex-col space-y-1">
-            <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4">
-              <a
-                href={`/blog/${post.slug}`}
-                class="text-[15px] font-medium text-neutral-900 dark:text-neutral-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors"
-              >
-                {post.title}
-              </a>
-              <span class="text-xs font-mono text-neutral-600 dark:text-neutral-400 shrink-0">
-                {formatDate(post.published_at)}
-              </span>
+        leadPost && (
+          <div class="frame frame--split frame--lit post-frame span-6 start-7" role="img" aria-label={`The latest post, ${leadPost.title}`}>
+            <div class="ui post-doc" aria-hidden="true">
+              <div class="post-doc__bar">sodops.uz/blog/{leadPost.slug}</div>
+              <div class="post-doc__in">
+                <span class="meta">{formatDate(leadPost.published_at)}</span>
+                <span class="post-doc__title">{leadPost.title}</span>
+                <span class="post-doc__x">{leadPost.excerpt}</span>
+              </div>
             </div>
-            <p class="text-xs text-neutral-600 dark:text-neutral-400 line-clamp-2">
-              {post.excerpt}
-            </p>
-          </article>
-        ))
+          </div>
+        )
       }
     </div>
   </section>
 
-  <!-- Divider -->
-  <hr class="my-10 border-neutral-200/60 dark:border-neutral-800/60" />
-
-  <!-- Featured Projects -->
-  <section class="space-y-6">
-    <div class="flex items-center justify-between">
-      <h2
-        class="text-xs font-mono uppercase tracking-wider text-neutral-600 dark:text-neutral-400"
-      >
-        <span data-edit-key="home.featuredProjects">{getSiteCopy(Astro.locals,'home.featuredProjects')}</span>
-      </h2>
-      <a
-        href="/projects"
-        class="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline"
-      >
-        <span data-edit-key="home.allProjects">{getSiteCopy(Astro.locals,'home.allProjects')}</span> &rarr;
-      </a>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      {
-        featuredProjects.map((project) => (
-          <a
-            href={project.url}
-            target={project.url.startsWith('http') ? '_blank' : undefined}
-            rel="noopener noreferrer"
-            class="block p-4 rounded border border-neutral-200/70 dark:border-neutral-800/70 hover:border-emerald-500/50 dark:hover:border-emerald-500/50 bg-white/50 dark:bg-neutral-900/40 transition-colors group"
-          >
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="font-medium text-sm text-neutral-900 dark:text-neutral-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                {project.name}
-              </span>
-              <span
-                class:list={[
-                  'inline-flex items-center gap-1 text-[11px] font-mono',
-                  project.current_status === 'up'
-                    ? 'text-emerald-700 dark:text-emerald-400'
-                    : project.current_status === 'degraded'
-                      ? 'text-amber-700 dark:text-amber-400'
-                      : project.current_status === 'down'
-                        ? 'text-red-700 dark:text-red-400'
-                        : project.current_status === 'paused'
-                          ? 'text-neutral-600 dark:text-neutral-400'
-                          : 'text-neutral-600 dark:text-neutral-400',
-                ]}
-              >
-                <span
-                  class:list={[
-                    'w-1.5 h-1.5 rounded-full',
-                    project.current_status === 'up'
-                      ? 'bg-emerald-500'
-                      : project.current_status === 'degraded'
-                        ? 'bg-amber-500'
-                        : project.current_status === 'down'
-                          ? 'bg-red-500'
-                          : 'bg-neutral-400',
-                  ]}
-                />
-                <span>{project.current_status === 'paused' ? 'coming soon' : project.current_status}</span>
-              </span>
-            </div>
-            <p class="text-xs text-neutral-600 dark:text-neutral-400 line-clamp-2 mb-3">
-              {project.description}
-            </p>
-            <div class="flex flex-wrap gap-1.5">
-              {(project.tech_tags || []).map((tag: string) => (
-                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-                  {tag}
-                </span>
+  <!-- open source: four public repositories -->
+  <section class="section" id="open-source" aria-labelledby="open-source-h">
+    <div class="wrap">
+      <div class="section-head section-head--row">
+        <div>
+          <h2 id="open-source-h" data-edit-key="home.featuredProjects">{getSiteCopy(Astro.locals, 'home.featuredProjects')}</h2>
+          <p>{strings.projects.openSourceDescription}</p>
+        </div>
+        <a class="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noopener noreferrer">All repositories</a>
+      </div>
+      <div class="ui ui-repos console repos-win fill">
+        <div class="console__bar">
+          <img loading="lazy" decoding="async" class="console__fav ic-ink-flip" src="/assets/icons/github.svg" alt="" width="16" height="16" />
+          <span class="console__title">github.com/{GITHUB_USER}</span>
+          <span class="console__sp"></span>
+          <span>{OPEN_SOURCE_PROJECTS.length} projects shown here</span>
+        </div>
+        <div class="repos-win__body">
+          <ul class="repos-win__list">
+            {
+              OPEN_SOURCE_PROJECTS.map((project, i) => (
+                <li>
+                  <a class:list={['repos-win__row', i === 0 && 'is-on']} href={repoUrl(project)} target="_blank" rel="noopener noreferrer">
+                    <b>{project.name}</b>
+                    <span class="console__sub">{project.tags.slice(0, 3).join(' · ')}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <div class="repos-win__open">
+            <span class="console__sub">{GITHUB_USER}/{featured.repo}</span>
+            <h3 class="repos-win__title">{featured.name}</h3>
+            <p class="repos-win__x">{featured.description}</p>
+            <div class="repos-win__marks">
+              {marksFor(featured.tags).map((m) => (
+                <span class="ic-tile ic-tile--48"><img loading="lazy" decoding="async" class="ic" src={`/assets/icons/${m}.svg`} alt="" width="28" height="28" /></span>
               ))}
             </div>
-          </a>
-        ))
-      }
+            <span class="tags">{featured.tags.map((t) => <span>{t}</span>)}</span>
+            <a class="link" href={repoUrl(featured)} target="_blank" rel="noopener noreferrer">Open {featured.name} on GitHub</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- split-text-left: how the status above is measured, beside its lanes diagram -->
+  <section class="section" id="monitoring" aria-labelledby="monitoring-h">
+    <div class="wrap grid">
+      <div class="span-5 stack-5">
+        <h2 id="monitoring-h">Status checks every 5 minutes</h2>
+        <p class="t-lead">
+          A Cloudflare cron trigger starts a Worker every five minutes. It checks each site, keeps the result in D1 and
+          clears the cached pages, so the status above is never more than five minutes old.
+        </p>
+        <ul class="facts">
+          <li>Thirty days of history per site</li>
+          <li>Paused projects are skipped</li>
+          <li>This site checks its own health endpoint</li>
+        </ul>
+        <a class="link" href="/projects" data-edit-key="home.allProjects">{getSiteCopy(Astro.locals, 'home.allProjects')}</a>
+      </div>
+      <div class="frame frame--split frame--lit span-6 start-7" data-icon-base="/assets/icons/" data-ui-loop>
+        <div class="dg" data-diagram><script type="application/json" set:html={JSON.stringify(monitorDiagram)} /></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- the dealt moment, iris-opens: the stack on the inverse ground, opened through a disc -->
+  <section class="section ground-inverse" id="stack" style="--hm: 2" aria-labelledby="stack-h" data-moment="iris-opens" data-moment-opts='{"from": "base"}'>
+    <div class="wrap">
+      <div class="section-head section-head--row">
+        <div>
+          <h2 id="stack-h">The tools I run every day</h2>
+          <p data-edit-key="uses.description">{getSiteCopy(Astro.locals, 'uses.description')}</p>
+        </div>
+        <a class="link" href="/uses">See the uses page</a>
+      </div>
+      <div class="grid stack-grid">
+        {
+          usesGroups.map((group) => (
+            <div class="span-4">
+              <h3 class="stack-group" data-edit-key={`uses.${group.id}.title`}>{getSiteCopy(Astro.locals, `uses.${group.id}.title` as SiteCopyKey)}</h3>
+              <ul>
+                {group.items.map((item, i) => (
+                  <li class="stack-item">
+                    <span class="ic-tile ic-tile--40"><img loading="lazy" decoding="async" class="ic" src={`/icons/${item}.svg`} alt="" width="24" height="24" /></span>
+                    <span>
+                      <b data-edit-key={`uses.${group.id}.${i}.name`}>{getSiteCopy(Astro.locals, `uses.${group.id}.${i}.name` as SiteCopyKey)}</b>
+                      <span class="stack-item__x" data-edit-key={`uses.${group.id}.${i}.description`}>{getSiteCopy(Astro.locals, `uses.${group.id}.${i}.description` as SiteCopyKey)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
     </div>
   </section>
 </BaseLayout>

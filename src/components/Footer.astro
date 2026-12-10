@@ -2,41 +2,73 @@
 import { strings } from '../lib/strings';
 import { getSiteCopy } from '../lib/site-content';
 
+interface Props {
+  /** The home page ends on the close (footer-statement + close-word, one screen). */
+  close?: boolean;
+}
+const { close = false } = Astro.props;
+
 const currentYear = new Date().getFullYear();
+const siteLinks = [
+  { href: '/blog', label: strings.nav.blog },
+  { href: '/projects', label: strings.nav.projects },
+  { href: '/uses', label: strings.nav.uses },
+  { href: '/now', label: strings.nav.now },
+];
 ---
 
 <footer
-  class="w-full mt-auto py-10 border-t border-neutral-200/60 dark:border-neutral-800/60"
+  class:list={['footer', 'footer--statement', close && 'closing']}
+  id="contact"
+  aria-labelledby={close ? 'close-h' : undefined}
 >
-  <div
-    class="max-w-[720px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-600 dark:text-neutral-400"
-  >
-    <div class="flex items-center gap-3">
-      <span>{strings.site.author} &copy; {currentYear}</span>
-      <span aria-hidden="true">&middot;</span>
-      <span data-edit-key="footer.license">{getSiteCopy(Astro.locals,'footer.license')}</span>
-    </div>
-
-    <div class="flex items-center gap-4">
-      <!-- Obfuscated email against scrapers: rendered dynamically or using html entities -->
-      <a
-        id="contact-email"
-        href="#"
-        data-user="me"
-        data-domain="sodops.uz"
-        class="hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500 rounded"
-      >
-        <span class="email-placeholder">me [at] sodops.uz</span>
-      </a>
-
-      <span aria-hidden="true">&middot;</span>
-
-      <a
-        href="/feed.xml"
-        class="hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500 rounded"
-      >
-        {strings.nav.rss}
-      </a>
+  <div class="wrap">
+    {
+      close && (
+        <div class="closing__cta close--word">
+          <div class="section-head--split">
+            <div>
+              <h2 id="close-h">Write to me about infrastructure work</h2>
+              <p class="t-lead">Email is the quickest way to reach me.</p>
+            </div>
+            <a class="btn btn--primary" href={`mailto:${strings.site.email}`}>
+              {getSiteCopy(Astro.locals, 'home.contactCta')}
+              <svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8" /><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
+            </a>
+          </div>
+          <p class="close__word" aria-hidden="true">sodops</p>
+        </div>
+      )
+    }
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          {!close && (
+            <a class="nav__logo" href="/">
+              <span class="mark" data-mark="arc" aria-hidden="true"></span>sodops
+            </a>
+          )}
+          <p class="footer__lede">{strings.site.description}</p>
+        </div>
+        <nav class="span-3 footer__col" aria-label="Footer: site">
+          <h3>Site</h3>
+          <ul>{siteLinks.map((item) => <li><a href={item.href}>{item.label}</a></li>)}</ul>
+        </nav>
+        <nav class="span-3 footer__col" aria-label="Footer: elsewhere">
+          <h3>Elsewhere</h3>
+          <ul>
+            <li>
+              <a id="contact-email" href="#contact" data-user="me" data-domain="sodops.uz">Email</a>
+            </li>
+            <li><a href={strings.site.github} target="_blank" rel="noopener noreferrer">GitHub</a></li>
+            <li><a href="/feed.xml">{strings.nav.rss}</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; {currentYear} Sodiq &nbsp; <span data-edit-key="footer.license">{getSiteCopy(Astro.locals, 'footer.license')}</span></span>
+        <a class="credits" href="/icons/icons-credits.json">Logos via gilbarbara/logos (CC0)</a>
+      </div>
     </div>
   </div>
 </footer>

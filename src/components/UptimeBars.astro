@@ -1,0 +1,23 @@
+---
+import type { DayStatus } from '../lib/db';
+
+interface Props {
+  history: DayStatus[];
+  small?: boolean;
+}
+const { history, small = false } = Astro.props;
+
+function dayLabel(day: DayStatus) {
+  return day.status === 'none'
+    ? `${day.date}: No checks recorded`
+    : `${day.date}: ${day.status.toUpperCase()} (${day.percent}% available${day.avgLatency !== undefined ? `, avg ${day.avgLatency}ms` : ''})`;
+}
+---
+
+<div
+  class:list={['bars', small && 'bars-sm']}
+  role="img"
+  aria-label="30-day uptime history. Green means operational, amber degraded, red outage, gray no data."
+>
+  {history.map((day) => <span aria-hidden="true" title={dayLabel(day)} class={day.status === 'none' ? '' : `b-${day.status}`} />)}
+</div>

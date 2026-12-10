@@ -25,6 +25,7 @@ export const strings = {
   },
   home: {
     greeting: "Hi, I'm Sodiq.",
+    headline: 'I do DevOps in Tashkent.',
     bioLine1: 'DevOps-oriented developer and AI student based in Tashkent, Uzbekistan.',
     bioLine2:
       'I build and automate systems with Docker, Kubernetes (k3s), Prometheus, Grafana, Loki, Cloudflare, and DigitalOcean.',
@@ -32,7 +33,7 @@ export const strings = {
       'Passionate about minimal, fast web architecture, edge compute, and reliable observability.',
     nowTeaser: 'Improving delivery automation, observability, and this site.',
     nowLinkText: 'See what I am doing now',
-    latestPosts: 'Recent Posts',
+    latestPosts: 'Latest from the blog',
     allPosts: 'All posts',
     featuredProjects: 'Featured Projects',
     allProjects: 'All projects',

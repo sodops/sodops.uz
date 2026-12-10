@@ -7,7 +7,7 @@ export const SITE_COPY = {
   "home.contactCta": "Get in touch",
   "home.nowTeaser": "Improving delivery automation, observability, and this site.",
   "home.nowLinkText": "See what I am doing now",
-  "home.latestPosts": "Recent Posts",
+  "home.latestPosts": "Latest from the blog",
   "home.allPosts": "All posts",
   "home.featuredProjects": "Featured Projects",
   "home.allProjects": "All projects",

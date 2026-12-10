@@ -8,6 +8,12 @@ Astro.cache.set({ maxAge: 3600, swr: 86400, tags: ['pages'] });
 
 // Keep this list grounded in the site's public code and infrastructure.
 const copy = (key: SiteCopyKey) => getSiteCopy(Astro.locals, key);
+const icons: Record<string, string[]> = {
+  cloud: ['cloudflare-workers', 'cloudflare', 'github-actions'],
+  dev: ['astro', 'tailwindcss', 'playwright'],
+  infra: ['docker', 'prometheus', 'linux-tux'],
+};
+
 const categories = (['cloud','dev','infra'] as const).map((id) => ({
   id,
   title: copy(`uses.${id}.title`),
@@ -21,28 +27,40 @@ const categories = (['cloud','dev','infra'] as const).map((id) => ({
 ---
 
 <BaseLayout title={copy('uses.title')} description={copy('uses.description')}>
-  <div class="space-y-8">
-    <header class="space-y-2 border-b border-neutral-200/60 dark:border-neutral-800/60 pb-6">
-      <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
+  <div class="wrap">
+    <header class="page-head" data-enter>
+      <p class="eyebrow">Tools &middot; infrastructure</p>
+      <h1 class="page-title">
         <span data-edit-key="uses.title">{copy('uses.title')}</span>
       </h1>
-      <p class="text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
+      <p class="lede max-w-2xl">
         <span data-edit-key="uses.description">{copy('uses.description')}</span>
       </p>
     </header>
-    <div class="space-y-10">
+
+    <div class="divide-y divide-line pb-16 sm:pb-24">
       {categories.map((category) => (
-        <section class="space-y-4">
-          <h2 class="text-sm font-semibold tracking-wider uppercase text-neutral-600 dark:text-neutral-400 font-mono">
-            <span data-edit-key={`uses.${category.id}.title`}>{category.title}</span>
-          </h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {category.items.map((item) => (
-              <div class="p-4 rounded-lg border border-neutral-200/70 dark:border-neutral-800/70 bg-white/40 dark:bg-neutral-900/30 space-y-2">
-                <h3 class="text-sm font-medium text-neutral-900 dark:text-neutral-100" data-edit-key={`uses.${category.id}.${item.index}.name`}>{item.name}</h3>
-                <p class="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed" data-edit-key={`uses.${category.id}.${item.index}.description`}>{item.description}</p>
-              </div>
-            ))}
+        <section class="grid gap-6 py-10 sm:py-12 lg:grid-cols-[16rem_1fr] lg:gap-12">
+          <div>
+            <h2 class="section-title">
+              <span data-edit-key={`uses.${category.id}.title`}>{category.title}</span>
+            </h2>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-3">
+            {category.items.map((item) => {
+              const icon = icons[category.id]?.[item.index];
+              return (
+                <div class="card flex flex-col gap-3 p-5">
+                  {icon && (
+                    <span class="ic-tile ic-tile--40">
+                      <img class="ic" src={`/icons/${icon}.svg`} alt="" width="24" height="24" loading="lazy" />
+                    </span>
+                  )}
+                  <h3 class="font-semibold tracking-tight text-ink" data-edit-key={`uses.${category.id}.${item.index}.name`}>{item.name}</h3>
+                  <p class="text-sm leading-relaxed text-ink-2" data-edit-key={`uses.${category.id}.${item.index}.description`}>{item.description}</p>
+                </div>
+              );
+            })}
           </div>
         </section>
       ))}

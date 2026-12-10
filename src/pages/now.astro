@@ -10,48 +10,44 @@ const lastUpdated = '2026-11-08';
 ---
 
 <BaseLayout title={getSiteCopy(Astro.locals,'now.title')} description={strings.now.description}>
-  <div class="space-y-8">
-    <header class="space-y-3 border-b border-neutral-200/60 dark:border-neutral-800/60 pb-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
-          <span data-edit-key="now.title">{getSiteCopy(Astro.locals,'now.title')}</span>
-        </h1>
-        <time
-          datetime={lastUpdated}
-          class="text-xs font-mono text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800/80 px-2.5 py-1 rounded border border-neutral-200/60 dark:border-neutral-700/60"
-        >
-          {strings.now.updated}: {lastUpdated}
-        </time>
-      </div>
-      <p class="text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
+  <div class="wrap">
+    <header class="page-head" data-enter>
+      <p class="eyebrow flex items-center gap-2">
+        <span class="dot is-up" aria-hidden="true"></span>
+        <time datetime={lastUpdated}>{strings.now.updated}: {lastUpdated}</time>
+      </p>
+      <h1 class="page-title">
+        <span data-edit-key="now.title">{getSiteCopy(Astro.locals,'now.title')}</span>
+      </h1>
+      <p class="lede max-w-2xl">
         <span data-edit-key="now.intro">{getSiteCopy(Astro.locals,'now.intro')}</span>
       </p>
     </header>
 
-    <div class="space-y-8 text-sm sm:text-base text-neutral-700 dark:text-neutral-300 leading-relaxed">
-      <section class="space-y-3">
-        <h2 class="text-base font-semibold text-neutral-900 dark:text-neutral-100" data-edit-key="now.engineering.title">{getSiteCopy(Astro.locals,"now.engineering.title")}</h2>
-        <p>
-          <span data-edit-key="now.engineering.body">{getSiteCopy(Astro.locals,'now.engineering.body')}</span>
-        </p>
-        <a href="/projects" class="inline-flex text-sm font-medium text-emerald-700 dark:text-emerald-400 underline underline-offset-4 hover:text-emerald-800 dark:hover:text-emerald-300">
-          <span data-edit-key="now.engineering.link">{getSiteCopy(Astro.locals,'now.engineering.link')}</span> &rarr;
-        </a>
+    <div class="divide-y divide-line pb-16 sm:pb-24">
+      <section class="grid gap-4 py-10 sm:py-12 lg:grid-cols-[16rem_1fr] lg:gap-12">
+        <h2 class="section-title" data-edit-key="now.engineering.title">{getSiteCopy(Astro.locals,"now.engineering.title")}</h2>
+        <div class="max-w-2xl space-y-4">
+          <p class="lede" data-edit-key="now.engineering.body">{getSiteCopy(Astro.locals,'now.engineering.body')}</p>
+          <a href="/projects" class="link">
+            <span data-edit-key="now.engineering.link">{getSiteCopy(Astro.locals,'now.engineering.link')}</span>
+          </a>
+        </div>
       </section>
 
-      <section class="space-y-3">
-        <h2 class="text-base font-semibold text-neutral-900 dark:text-neutral-100" data-edit-key="now.learning.title">{getSiteCopy(Astro.locals,"now.learning.title")}</h2>
-        <p>
-          <span data-edit-key="now.learning.body">{getSiteCopy(Astro.locals,'now.learning.body')}</span>
-        </p>
-        <a href="/blog" class="inline-flex text-sm font-medium text-emerald-700 dark:text-emerald-400 underline underline-offset-4 hover:text-emerald-800 dark:hover:text-emerald-300">
-          <span data-edit-key="now.learning.link">{getSiteCopy(Astro.locals,'now.learning.link')}</span> &rarr;
-        </a>
+      <section class="grid gap-4 py-10 sm:py-12 lg:grid-cols-[16rem_1fr] lg:gap-12">
+        <h2 class="section-title" data-edit-key="now.learning.title">{getSiteCopy(Astro.locals,"now.learning.title")}</h2>
+        <div class="max-w-2xl space-y-4">
+          <p class="lede" data-edit-key="now.learning.body">{getSiteCopy(Astro.locals,'now.learning.body')}</p>
+          <a href="/blog" class="link">
+            <span data-edit-key="now.learning.link">{getSiteCopy(Astro.locals,'now.learning.link')}</span>
+          </a>
+        </div>
       </section>
 
-      <section class="space-y-3">
-        <h2 class="text-base font-semibold text-neutral-900 dark:text-neutral-100" data-edit-key="now.location.title">{getSiteCopy(Astro.locals,"now.location.title")}</h2>
-        <p data-edit-key="now.location.body">{getSiteCopy(Astro.locals,'now.location.body')}</p>
+      <section class="grid gap-4 py-10 sm:py-12 lg:grid-cols-[16rem_1fr] lg:gap-12">
+        <h2 class="section-title" data-edit-key="now.location.title">{getSiteCopy(Astro.locals,"now.location.title")}</h2>
+        <p class="lede max-w-2xl" data-edit-key="now.location.body">{getSiteCopy(Astro.locals,'now.location.body')}</p>
       </section>
     </div>
   </div>

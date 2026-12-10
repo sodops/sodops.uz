@@ -1,5 +1,4 @@
 ---
-import { ClientRouter } from 'astro:transitions';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CommandPalette from '../components/CommandPalette';
@@ -8,6 +7,8 @@ import { env } from 'cloudflare:workers';
 import '../styles/global.css';
 
 interface Props {
+  /** The home page ends on the close screen (footer.closing); inner pages on the plain footer. */
+  closing?: boolean;
   title?: string;
   description?: string;
   ogImage?: string;
@@ -19,6 +20,7 @@ interface Props {
 }
 
 const {
+  closing = false,
   title = strings.site.title,
   description = strings.site.description,
   ogImage = '/og.png',
@@ -36,10 +38,31 @@ const siteIndexing = (
 ---
 
 <!doctype html>
-<html lang="en">
+<!-- tasteskill deal (software): hero centred · palette graphite-safety-orange (evening grade, light
+     grade on the toggle) · type plex · radius sharp · nav-centre · footer-statement · close-word ·
+     rhythm space · buttons arrow · mark arc · ground sky · moment iris-opens · no shader effect (CLAUDE.md: no WebGL) -->
+<html lang="en" data-type="software" data-radius="sharp" data-ground="sky" data-buttons="arrow" data-motion>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eff0f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#18191b" media="(prefers-color-scheme: dark)" />
+    <meta name="site-kind" content="software" />
+    <meta name="page-type" content="software" />
+    <!-- The taste-skill kit (public/assets) in its own cascade layer: above Tailwind's preflight,
+         below the components and utilities of src/styles/global.css. -->
+    <style is:inline>
+      @layer theme, base, kit, components, utilities;
+      @import url('/assets/system.css') layer(kit);
+      @import url('/assets/ui/cards.css') layer(kit);
+      @import url('/assets/layout/layout.css') layer(kit);
+      @import url('/assets/icons/icon.css') layer(kit);
+      @import url('/assets/diagrams/diagram.css') layer(kit);
+    </style>
+    <!-- motion.css unlayered: every rule sits under html[data-motion] and the kit's own classes -->
+    <link rel="stylesheet" href="/assets/motion/motion.css" />
+    <link rel="modulepreload" href="/assets/moments/moments.js" />
+    <link rel="modulepreload" href="/assets/moments/lib.js" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL} />
     <link
@@ -81,28 +104,22 @@ const siteIndexing = (
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={new URL(ogImage, canonicalURL)} />
 
-    <!-- Astro View Transitions -->
-    <ClientRouter />
   </head>
-  <body
-    class="bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 min-h-screen flex flex-col transition-colors duration-150"
-  >
-    <!-- Skip to main content accessible link -->
-    <a
-      href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-1.5 focus:bg-emerald-600 focus:text-white focus:rounded focus:shadow-md focus:outline-none focus:ring-2 focus:ring-emerald-400 font-mono text-xs"
-    >
-      Skip to main content
-    </a>
-
+  <body class:list={[closing && 'is-home']}>
     <Header />
 
-    <main id="main-content" class="w-full max-w-[720px] mx-auto px-4 sm:px-6 flex-1 py-8 sm:py-12">
+    <main id="main-content" class:list={[!closing && 'page']}>
       <slot />
     </main>
 
-    <Footer />
+    <Footer close={closing} />
     <CommandPalette client:idle />
     <script is:inline src="/app.js" defer></script>
+    <!-- nav sheet, tabs, moments, guards: system.js; hovers, presses, hero entrance: motion.js;
+         the hero's small moments: layout.js; diagram cards: mount.js -->
+    <script is:inline type="module" src="/assets/system.js"></script>
+    <script is:inline type="module" src="/assets/motion/motion.js"></script>
+    <script is:inline type="module" src="/assets/layout/layout.js"></script>
+    <script is:inline type="module" src="/assets/diagrams/mount.js"></script>
   </body>
 </html>
