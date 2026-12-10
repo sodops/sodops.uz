@@ -28,6 +28,17 @@
     });
   }
 
+  // Shortcut hint: Ctrl K by default, the Command key on macOS and iOS
+  function setupShortcutHint() {
+    var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    if (!isMac) return;
+    document.querySelectorAll('[data-shortcut]').forEach(function (el) {
+      el.textContent = '\u2318\u00a0K';
+    });
+    var trigger = document.getElementById('cmd-k-trigger');
+    if (trigger) trigger.setAttribute('title', 'Search (\u2318K)');
+  }
+
   // 2. Obfuscated email link decoder
   function setupEmail() {
     var emailLink = document.getElementById('contact-email');
@@ -50,12 +61,16 @@
       shareBtn.dataset.bound = 'true';
       shareBtn.addEventListener('click', async function () {
         try {
-          await navigator.clipboard.writeText(window.location.href);
           var orig = shareText.textContent;
-          shareText.textContent = 'Link copied!';
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            shareText.textContent = 'Link copied';
+          } catch (err) {
+            shareText.textContent = 'Copy failed: copy the address bar';
+          }
           setTimeout(function () {
             shareText.textContent = orig;
-          }, 2000);
+          }, 2500);
         } catch (e) {}
       });
     }
@@ -82,7 +97,8 @@
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className =
-        'code-copy-btn absolute top-2 right-2 px-2 py-1 text-[11px] font-mono rounded bg-neutral-200/80 dark:bg-neutral-800/80 text-neutral-700 dark:text-neutral-300 opacity-0 hover:opacity-100 focus:opacity-100 transition-all cursor-pointer';
+        'code-copy-btn absolute top-2 right-2 px-2 py-1 text-[11px] font-mono rounded bg-neutral-200/80 dark:bg-neutral-800/80 text-neutral-700 dark:text-neutral-300 opacity-0 hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer';
+      btn.setAttribute('aria-live', 'polite');
       btn.textContent = 'Copy';
       btn.setAttribute('aria-label', 'Copy code to clipboard');
 
@@ -97,13 +113,13 @@
         var textToCopy = code ? code.innerText : block.innerText;
         try {
           await navigator.clipboard.writeText(textToCopy);
-          btn.textContent = 'Copied!';
-          btn.classList.add('text-emerald-600', 'dark:text-emerald-400');
-          setTimeout(function () {
-            btn.textContent = 'Copy';
-            btn.classList.remove('text-emerald-600', 'dark:text-emerald-400');
-          }, 2000);
-        } catch (e) {}
+          btn.textContent = 'Copied';
+        } catch (e) {
+          btn.textContent = 'Copy failed: select the code';
+        }
+        setTimeout(function () {
+          btn.textContent = 'Copy';
+        }, 2000);
       });
 
       block.appendChild(btn);
@@ -120,7 +136,7 @@
         var scrollTop = window.scrollY || document.documentElement.scrollTop;
         var docHeight = document.documentElement.scrollHeight - window.innerHeight;
         var progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
-        progressBar.style.width = Math.min(100, Math.max(0, progress)) + '%';
+        progressBar.style.transform = 'scaleX(' + Math.min(1, Math.max(0, progress / 100)) + ')';
       }
       window.addEventListener('scroll', updateProgress, { passive: true });
       updateProgress();
@@ -212,6 +228,7 @@
     setupThemeToggle();
     var themeToggle = document.getElementById('theme-toggle');
     if (themeToggle) themeToggle.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
+    setupShortcutHint();
     setupEmail();
     setupBlogInteractions();
     setupReadingProgressAndToc();

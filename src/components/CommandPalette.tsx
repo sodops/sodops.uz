@@ -208,7 +208,7 @@ export default function CommandPalette() {
         if (e.key !== 'Tab') return;
         const root = e.currentTarget as HTMLElement;
         const focusables = Array.from(root.querySelectorAll<HTMLElement>(
-          'input:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+          'input:not([disabled]), button:not([disabled]), a[href]:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])'
         )).filter((el) => el.getClientRects().length > 0);
         if (!focusables.length) return;
         const first = focusables[0];
@@ -230,7 +230,7 @@ export default function CommandPalette() {
         onClick={(e: MouseEvent) => e.stopPropagation()}
       >
         {/* Search Input Bar */}
-        <div class="flex items-center gap-3 px-4 py-3.5 border-b border-neutral-200/80 dark:border-neutral-800/80">
+        <div class="flex items-center gap-3 px-4 py-3.5 border-b border-neutral-200/80 dark:border-neutral-800/80 focus-within:shadow-[inset_0_-2px_0_var(--action)]">
           <svg
             class="w-4 h-4 text-neutral-400 dark:text-neutral-500 shrink-0"
             fill="none"
@@ -248,6 +248,9 @@ export default function CommandPalette() {
           <input
             ref={inputRef}
             type="text"
+            aria-label="Search pages, posts and commands"
+            autocomplete="off"
+            spellcheck={false}
             role="combobox"
             aria-expanded={isOpen}
             aria-controls="command-palette-results"
@@ -256,7 +259,7 @@ export default function CommandPalette() {
             value={query}
             onInput={(e: Event) => setQuery((e.target as HTMLInputElement).value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Search pages, posts, or commands..."
+            placeholder="Search, e.g. projects…"
             class="w-full bg-transparent text-sm font-sans placeholder:text-neutral-400 dark:placeholder:text-neutral-500 outline-none text-neutral-900 dark:text-neutral-100"
           />
           {query && (
@@ -280,15 +283,15 @@ export default function CommandPalette() {
           id="command-palette-results"
           role="listbox"
           aria-label="Search suggestions"
-          class="flex-1 overflow-y-auto p-2 space-y-1"
+          class="flex-1 overflow-y-auto overscroll-contain p-2 space-y-1"
         >
           {isLoading && searchItems.length === 0 ? (
             <div class="py-10 text-center text-xs font-mono text-neutral-400 dark:text-neutral-500">
-              Loading search index...
+              Loading search index…
             </div>
           ) : filteredItems.length === 0 ? (
             <div class="py-10 text-center text-xs font-mono text-neutral-400 dark:text-neutral-500">
-              No results found for "{query}"
+              No results for “{query}”. Try a page name such as Projects.
             </div>
           ) : (
             filteredItems.map((item, index) => {
@@ -302,6 +305,8 @@ export default function CommandPalette() {
                     ? 'Articles & Posts'
                     : 'Navigation & Pages';
 
+              const isLink = !item.action && Boolean(item.url);
+              const OptionTag = (isLink ? 'a' : 'div') as any;
               return (
                 <div key={`${item.type}-${item.title}-${index}`}>
                   {showGroupHeader && (
@@ -309,23 +314,26 @@ export default function CommandPalette() {
                       {groupLabel}
                     </div>
                   )}
-                  <div
+                  {/* a page or post is a real link (Cmd/Ctrl+click, middle click); an action stays a div.
+                      tabIndex -1: in a combobox the input keeps focus, the options are not tab stops */}
+                  <OptionTag
+                    {...(isLink ? { href: item.url, tabIndex: -1 } : {})}
                     id={`palette-option-${index}`}
                     data-index={index}
                     role="option"
                     aria-selected={isSelected}
-                    onClick={() => {
+                    onClick={(e: MouseEvent) => {
                       if (item.action) {
                         item.action();
-                      } else if (item.url) {
-                        window.location.href = item.url;
+                      } else if (isLink) {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
                         setIsOpen(false);
                       }
                     }}
                     onMouseEnter={() => setSelectedIndex(index)}
                     class={`flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer transition-colors text-xs font-sans ${
                       isSelected
-                        ? 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-l-2 border-emerald-500'
+                        ? 'bg-accent-soft text-ink border-l-2 border-accent-strong'
                         : 'hover:bg-neutral-100 dark:hover:bg-neutral-800/60 text-neutral-700 dark:text-neutral-300'
                     }`}
                   >
@@ -335,7 +343,7 @@ export default function CommandPalette() {
                         item.type === 'action'
                           ? 'bg-accent-soft text-accent-ink dark:text-accent'
                           : item.type === 'post'
-                            ? 'bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300'
+                            ? 'bg-sunken text-ink-2'
                             : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                       }`}
                     >
@@ -355,9 +363,9 @@ export default function CommandPalette() {
 
                   <div class="flex items-center gap-2 shrink-0 text-[11px] font-mono text-neutral-400 dark:text-neutral-500">
                     {item.date && <span>{item.date}</span>}
-                    {isSelected && <span class="text-emerald-600 dark:text-emerald-400">&crarr;</span>}
+                    {isSelected && <span class="text-accent-ink dark:text-accent" aria-hidden="true">&crarr;</span>}
                   </div>
-                </div>
+                </OptionTag>
               </div>
             );
           })

@@ -57,9 +57,11 @@ if (recentPosts.length === 0) {
     }));
 }
 
+const dateFormat = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 function formatDate(date: Date): string {
-  return date.toISOString().split('T')[0];
+  return dateFormat.format(date);
 }
+const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
 
 const personJsonLd = {
   '@context': 'https://schema.org',
@@ -137,7 +139,7 @@ const leadId = (lead as Partial<ProjectWithStatus>).id;
 const recentChecks: RecentCheck[] = env?.DB && leadId ? await getRecentChecks(env.DB, leadId, 4) : [];
 const checkTime = (ts: string) => {
   const d = new Date(ts.includes('T') ? ts : `${ts.replace(' ', 'T')}Z`);
-  return Number.isNaN(d.getTime()) ? ts : `${d.toISOString().slice(11, 16)} UTC`;
+  return Number.isNaN(d.getTime()) ? ts : `${timeFormat.format(d)} UTC`;
 };
 const hostOf = (url: string) => {
   try {
@@ -318,7 +320,7 @@ const monitorDiagram = {
                 <li>
                   <a class:list={['repos-win__row', i === 0 && 'is-on']} href={repoUrl(project)} target="_blank" rel="noopener noreferrer">
                     <b>{project.name}</b>
-                    <span class="console__sub">{project.tags.slice(0, 3).join(' · ')}</span>
+                    <span class="console__sub">{project.tags.slice(0, 3).join(', ')}</span>
                   </a>
                 </li>
               ))

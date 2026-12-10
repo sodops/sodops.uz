@@ -74,8 +74,9 @@ const filteredPosts = selectedTag
   ? sortedPosts.filter((post) => post.tags.includes(selectedTag))
   : sortedPosts;
 
+const dateFormat = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 function formatDate(date: Date): string {
-  return date.toISOString().split('T')[0];
+  return dateFormat.format(date);
 }
 ---
 
@@ -97,7 +98,7 @@ function formatDate(date: Date): string {
     {
       allTags.length > 0 && (
         <section aria-label="Filter by tag" class="border-b border-line py-6">
-          <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
             <a
               href="/blog"
               class:list={[
@@ -137,7 +138,6 @@ function formatDate(date: Date): string {
           <span>
             Filtered by tag: <strong class="text-ink">#{selectedTag}</strong>
           </span>
-          <span aria-hidden="true">&middot;</span>
           <a href="/blog" class="link">
             Clear filter &times;
           </a>
@@ -182,9 +182,6 @@ function formatDate(date: Date): string {
                     ))}
                   </div>
                 </div>
-                <span aria-hidden="true" class="hidden text-muted transition-transform group-hover:translate-x-1 group-hover:text-ink sm:block">
-                  &rarr;
-                </span>
               </article>
             ))}
           </div>

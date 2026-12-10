@@ -1,39 +1,9 @@
-<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Dark Background -->
-  <rect width="1200" height="630" fill="#0a0a0a"/>
-  
-  <!-- Subtle Border Frame -->
-  <rect x="40" y="40" width="1120" height="550" rx="16" stroke="#262626" stroke-width="2"/>
-  
-  <!-- Subtle Decorative Dots Pattern -->
-  <circle cx="1080" cy="90" r="4" fill="#525252"/>
-  <circle cx="1100" cy="90" r="4" fill="#525252"/>
-  <circle cx="1120" cy="90" r="4" fill="#525252"/>
-
-  <!-- Brand Pill -->
-  <rect x="80" y="90" width="160" height="40" rx="8" fill="#171717" stroke="#262626" stroke-width="1.5"/>
-  <text x="100" y="116" font-family="monospace, Courier, sans-serif" font-size="18" font-weight="600" fill="#10b981">~ sodops.uz</text>
-
-  <!-- Main Headline -->
-  <text x="80" y="240" font-family="system-ui, -apple-system, sans-serif" font-size="64" font-weight="700" fill="#f5f5f5" letter-spacing="-1">
-    Sodiq
-  </text>
-  
-  <!-- Tagline -->
-  <text x="80" y="310" font-family="system-ui, -apple-system, sans-serif" font-size="32" font-weight="500" fill="#a3a3a3">
-    DevOps-Oriented Developer &amp; AI Student
-  </text>
-  
-  <!-- Location -->
-  <text x="80" y="380" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="400" fill="#737373">
-    Based in Tashkent, Uzbekistan.
-  </text>
-
-  <!-- Bottom Divider -->
-  <line x1="80" y1="450" x2="1120" y2="450" stroke="#262626" stroke-width="1.5"/>
-
-  <!-- Verified Prompt Stack Tags -->
-  <text x="80" y="510" font-family="monospace, Courier, sans-serif" font-size="15" fill="#10b981">
-    [Docker] [Kubernetes (k3s)] [Prometheus] [Grafana] [Loki] [Cloudflare] [DigitalOcean]
-  </text>
+<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="#18191b"/>
+  <path transform="translate(80 78) scale(1.5)" fill="#ff4a1f" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/>
+  <text x="128" y="111" font-family="IBM Plex Sans, sans-serif" font-size="30" font-weight="500" fill="#eff0f1">sodops</text>
+  <text x="80" y="250" font-family="IBM Plex Sans, sans-serif" font-size="76" font-weight="500" letter-spacing="-2" fill="#eff0f1">Hi, I'm Sodiq.</text>
+  <text x="80" y="338" font-family="IBM Plex Sans, sans-serif" font-size="76" font-weight="500" letter-spacing="-2" fill="#eff0f1">I do DevOps in Tashkent.</text>
+  <rect x="80" y="430" width="1040" height="1" fill="#3a3c40"/>
+  <text x="80" y="500" font-family="IBM Plex Sans, sans-serif" font-size="28" fill="#a9abb0">Infrastructure, live status of my sites, and notes on sodops.uz</text>
 </svg>

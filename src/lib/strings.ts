@@ -49,7 +49,7 @@ export const strings = {
     copiedLink: 'Link copied!',
     prevPost: 'Previous',
     nextPost: 'Next',
-    backToBlog: '← Back to all posts',
+    backToBlog: 'Back to all posts',
     noPostsYet: 'No published posts yet. Check back soon!',
   },
   projects: {
@@ -87,7 +87,7 @@ export const strings = {
     loading: 'Loading...',
     error: 'Something went wrong.',
     notFound: 'Page not found',
-    backHome: '← Back to home',
+    backHome: 'Back to home',
   },
 } as const;
 

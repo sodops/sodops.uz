@@ -273,7 +273,7 @@ html.dark .hljs-meta {
 /* UI polish: coherent interaction geometry and readable long-form copy */
 html { scroll-padding-top: 1.5rem; }
 .prose { overflow-wrap: anywhere; }
-.prose :is(h2, h3, h4) { scroll-margin-top: 2rem; }
+.prose :is(h2, h3, h4) { scroll-margin-top: calc(var(--nav, 72px) + 1rem); }
 .prose :is(a, button) { text-underline-offset: 3px; }
 @media (pointer: coarse) {
   .code-copy-btn { opacity: 1 !important; }
@@ -341,6 +341,13 @@ body.visual-editor-active [data-edit-key]:hover { outline: 1px dashed #10b981; o
   .section-title { font: var(--display-weight) var(--t-h3)/1.25 var(--font-display); letter-spacing: var(--display-tracking); }
   .lede { font-size: var(--t-lead); line-height: 1.5; color: var(--ink); }
   .eyebrow { font-size: var(--t-small); font-weight: 500; color: var(--muted); }
+  /* links carry no appended arrow: the underline that draws on hover is the answer to the pointer */
+  .link::after { content: none; }
+  /* footer column labels are plain text (each nav is named by aria-label), so no heading level is skipped on inner pages; they keep the kit's h3 look */
+  .footer .footer__h { font: 500 var(--t-small)/1.4 var(--font-text); letter-spacing: 0; color: var(--muted); margin-bottom: var(--s-4); }
+  /* a lit frame keeps its light ground in dark mode too: its diagram's nodes take that ground's
+     surface, not the page's dark card, or their dark labels sit on a dark box */
+  .frame--lit .dg { --card: var(--ground-surface); --frag: var(--ground-surface); }
   .chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--s-2); border: 1px solid var(--line-strong);
     border-radius: var(--r-sm); font-size: var(--t-label); color: var(--muted); }
   .dot { display: inline-block; flex: none; width: 10px; height: 14px; border-radius: 1px; background: var(--muted); }

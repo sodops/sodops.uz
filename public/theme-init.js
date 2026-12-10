@@ -21,6 +21,13 @@
     var root = document.documentElement;
     var tone = root.classList.contains('dark') ? 'dark' : 'light';
     if (root.dataset.tone !== tone) root.dataset.tone = tone;
+    // the browser bar follows the chosen theme, not only the system one (the metas are above
+    // this script in <head>; both get the page colour, whatever their media query says)
+    var bar = tone === 'dark' ? '#18191b' : '#eff0f1';
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < metas.length; i++) {
+      if (metas[i].getAttribute('content') !== bar) metas[i].setAttribute('content', bar);
+    }
   }
 
   applyTheme();

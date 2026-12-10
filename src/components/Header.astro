@@ -42,14 +42,15 @@ const currentPath = Astro.url.pathname;
         id="cmd-k-trigger"
         type="button"
         class="icon-btn"
-        aria-label="Search ⌘K - Open command palette"
-        title="Search (⌘K)"
+        aria-keyshortcuts="Meta+K Control+K"
+        title="Search (Ctrl+K)"
       >
         <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
           <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
         </svg>
-        <span class="nav__search-word">Search</span>
-        <kbd class="kbd nav__search-word">⌘K</kbd>
+        <span class="nav__search-word" aria-hidden="true">Search</span>
+        <kbd class="kbd nav__search-word" data-shortcut aria-hidden="true">Ctrl&nbsp;K</kbd>
+        <span class="sr-only">Search: open command palette</span>
       </button>
       <ThemeToggle />
     </div>
@@ -57,7 +58,7 @@ const currentPath = Astro.url.pathname;
       <a class="btn btn--primary" href={`mailto:${strings.site.email}`}>{getSiteCopy(Astro.locals, 'home.contactCta')}</a>
     </div>
     </div>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="site-header" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
     </button>
   </nav>
