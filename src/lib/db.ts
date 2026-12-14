@@ -391,6 +391,26 @@ export async function getAllProjects(db?: D1Database): Promise<Project[]> {
  * Retrieves projects with live uptime status, recent latency, and 30-day history bars
  * read efficiently from `uptime_daily_aggregates` rather than scanning raw check logs.
  */
+/**
+ * Latest raw check per project.
+ *
+ * D1 bills rows read. The old form (`GROUP BY project_id` + `MAX(id)` over
+ * uptime_checks) read every row of the 7-day log on each call, and it ran on
+ * every cron tick plus every uncached render of / and /projects. This form
+ * walks idx_uptime_checks_project_time once per project and reads one row
+ * each, so the cost no longer grows with the size of the log.
+ */
+export const LATEST_CHECK_PER_PROJECT_SQL = `
+    SELECT u.project_id, u.status, u.status_code, u.latency_ms, u.timestamp, u.metadata
+    FROM projects p
+    INNER JOIN uptime_checks u ON u.id = (
+      SELECT c.id FROM uptime_checks c
+      WHERE c.project_id = p.id
+      ORDER BY c.timestamp DESC
+      LIMIT 1
+    );
+  `;
+
 export async function getProjectsWithStatus(
   db?: D1Database
 ): Promise<ProjectWithStatus[]> {
@@ -400,15 +420,7 @@ export async function getProjectsWithStatus(
   if (projects.length === 0) return [];
 
   // 1. Fetch latest check per project
-  const latestQuery = `
-    SELECT u.project_id, u.status, u.status_code, u.latency_ms, u.timestamp, u.metadata
-    FROM uptime_checks u
-    INNER JOIN (
-      SELECT project_id, MAX(id) as max_id
-      FROM uptime_checks
-      GROUP BY project_id
-    ) latest ON u.id = latest.max_id;
-  `;
+  const latestQuery = LATEST_CHECK_PER_PROJECT_SQL;
   const { results: latestResults } = await db.prepare(latestQuery).all();
   const latestMap = new Map<string, any>();
   for (const row of latestResults || []) {
@@ -535,15 +547,7 @@ export async function getFeaturedProjects(
   })) as Project[];
 
   // Fetch only the latest check per project (bypasses aggregate table scan)
-  const latestQuery = `
-    SELECT u.project_id, u.status, u.status_code, u.latency_ms, u.timestamp, u.metadata
-    FROM uptime_checks u
-    INNER JOIN (
-      SELECT project_id, MAX(id) as max_id
-      FROM uptime_checks
-      GROUP BY project_id
-    ) latest ON u.id = latest.max_id;
-  `;
+  const latestQuery = LATEST_CHECK_PER_PROJECT_SQL;
   const { results: latestResults } = await db.prepare(latestQuery).all();
   const latestMap = new Map<string, any>();
   for (const row of latestResults || []) {
@@ -587,15 +591,7 @@ export async function getLatestStatusPerProject(
   db?: D1Database
 ): Promise<Map<string, 'up' | 'down' | 'degraded'>> {
   if (!db) return new Map();
-  const query = `
-    SELECT u.project_id, u.status
-    FROM uptime_checks u
-    INNER JOIN (
-      SELECT project_id, MAX(id) as max_id
-      FROM uptime_checks
-      GROUP BY project_id
-    ) latest ON u.id = latest.max_id;
-  `;
+  const query = LATEST_CHECK_PER_PROJECT_SQL;
   try {
     const { results } = await db.prepare(query).all();
     const map = new Map<string, 'up' | 'down' | 'degraded'>();
@@ -690,7 +686,11 @@ export async function cleanupOldUptimeChecks(
   days = 7
 ): Promise<number> {
   const res = await db
-    .prepare("DELETE FROM uptime_checks WHERE timestamp < datetime('now', '-' || ? || ' days')")
+    // Timestamps are stored as ISO 8601 (`2026-12-14T07:30:00.000Z`), so compare
+    // against the same format; datetime() would give `2026-12-14 07:30:00`, and
+    // 'T' sorts after ' ', which kept an extra day of rows.
+    // Uses idx_uptime_checks_timestamp (migrations/0003) instead of a full scan.
+    .prepare("DELETE FROM uptime_checks WHERE timestamp < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-' || ? || ' days')")
     .bind(days)
     .run();
   return res.meta.changes || 0;
