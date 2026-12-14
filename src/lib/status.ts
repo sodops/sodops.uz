@@ -611,6 +611,14 @@ export async function pingMinecraftEndpoint(
 }
 
 /**
+ * True for the one 5-minute cron tick per day that should prune old checks
+ * (03:00-03:04 UTC).
+ */
+export function isDailyCleanupTick(at: Date): boolean {
+  return at.getUTCHours() === 3 && at.getUTCMinutes() < 5;
+}
+
+/**
  * Main Status Runner invoked by Cloudflare Cron Trigger (every 5 minutes).
  * Queries projects from D1, performs concurrent checks based on check_type,
  * writes results to D1, and purges edge cache tags.
@@ -737,11 +745,16 @@ export async function runStatusChecks(
 
   }
 
-  // Prune history older than 7 days to keep D1 storage lean
-  try {
-    await cleanupOldUptimeChecks(env.DB, 7);
-  } catch (cleanupErr) {
-    console.error('[Status Worker] Failed to cleanup old uptime records:', cleanupErr);
+  // Prune history older than 7 days to keep D1 storage lean. Once a day is
+  // enough: running the DELETE on every 5-minute tick cost D1 rows read for
+  // no benefit. Done inside the existing cron so no extra Cron Trigger is used
+  // (Workers Free allows 5 per account).
+  if (isDailyCleanupTick(new Date(now))) {
+    try {
+      await cleanupOldUptimeChecks(env.DB, 7);
+    } catch (cleanupErr) {
+      console.error('[Status Worker] Failed to cleanup old uptime records:', cleanupErr);
+    }
   }
 
   // Invalidate edge cache tags ONLY when a project's status CHANGES (up/degraded/down)

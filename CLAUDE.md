@@ -82,6 +82,7 @@ pnpm todos           # List all TODO(sodiq) placeholders across the codebase
    - Cloudflare Workers Paid provides default 30 s CPU per request (max 5 minutes) and 250 Cron Triggers per account.
    - Paused projects (`status: 'paused'`) are strictly skipped by the cron, show "coming soon" in UI, and are excluded from overall banner and uptime math.
    - Status checks for `sodops.uz` probe `/api/health` (no-store, lightweight D1 SELECT 1) to prevent self-inflicted cache misses.
+   - D1 Free allows 5M rows read per day. Never scan `uptime_checks` on a hot path: read the latest check per project with `LATEST_CHECK_PER_PROJECT_SQL` (one indexed row per project), and prune old checks only on the daily cleanup tick (`isDailyCleanupTick`, 03:00 UTC).
 4. **Public Content Safety & Indexing**:
    - Controlled by `SITE_INDEXING` environment variable (code default: `"off"`). **Production currently sets `"on"` in `wrangler.jsonc` `vars`**; Worker previews force `"off"`.
    - While `SITE_INDEXING` is `"off"`: `X-Robots-Tag: noindex, nofollow` is sent on all hosts, `robots.txt` serves `Disallow: /`, `<meta name="robots" content="noindex, nofollow">` is rendered, and `sitemap.xml` returns 404 + noindex.

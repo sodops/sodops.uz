@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS uptime_checks (
   metadata TEXT -- JSON string for extra telemetry (e.g. {"version": "1.20", "players_online": 3, "players_max": 20})
 );
 CREATE INDEX IF NOT EXISTS idx_uptime_checks_project_time ON uptime_checks(project_id, timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_uptime_checks_timestamp ON uptime_checks(timestamp);
 
 -- Uptime Daily Aggregates Table (Optimized D1 storage & reads)
 CREATE TABLE IF NOT EXISTS uptime_daily_aggregates (
