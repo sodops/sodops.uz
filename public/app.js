@@ -77,8 +77,13 @@
 
     var blocks = document.querySelectorAll('pre');
     blocks.forEach(function (block) {
-      if (block.querySelector('.code-copy-btn')) return;
-      block.style.position = 'relative';
+      if (block.parentElement.classList.contains('code-block')) return;
+      // the controls sit on a wrapper: inside the <pre> they would scroll away with the code
+      var box = document.createElement('div');
+      box.className = 'code-block relative';
+      block.replaceWith(box);
+      box.appendChild(block);
+      block.tabIndex = 0; // a wide block scrolls with the keyboard too
 
       // Language badge if code has language class
       var code = block.querySelector('code');
@@ -87,26 +92,26 @@
         if (match && match[1]) {
           var badge = document.createElement('span');
           badge.className =
-            'code-lang-badge absolute top-2 right-14 text-[10px] font-mono uppercase text-neutral-400 select-none opacity-60';
+            'code-lang-badge absolute top-2 right-14 text-[10px] font-mono uppercase text-muted select-none';
           badge.textContent = match[1];
           badge.setAttribute('aria-hidden', 'true');
-          block.appendChild(badge);
+          box.appendChild(badge);
         }
       }
 
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className =
-        'code-copy-btn absolute top-2 right-2 px-2 py-1 text-[11px] font-mono rounded bg-neutral-200/80 dark:bg-neutral-800/80 text-neutral-700 dark:text-neutral-300 opacity-0 hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer';
+        'code-copy-btn absolute top-2 right-2 px-2 py-1 text-[11px] font-mono rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 opacity-0 hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer';
       btn.setAttribute('aria-live', 'polite');
       btn.textContent = 'Copy';
       btn.setAttribute('aria-label', 'Copy code to clipboard');
 
-      block.addEventListener('mouseenter', function () {
+      box.addEventListener('mouseenter', function () {
         btn.style.opacity = '1';
       });
-      block.addEventListener('mouseleave', function () {
-        btn.style.opacity = '0';
+      box.addEventListener('mouseleave', function () {
+        btn.style.opacity = '';
       });
 
       btn.addEventListener('click', async function () {
@@ -122,7 +127,7 @@
         }, 2000);
       });
 
-      block.appendChild(btn);
+      box.appendChild(btn);
     });
   }
 
@@ -160,11 +165,11 @@
               tocLinks.forEach(function (link) {
                 var isActive = link.getAttribute('href') === '#' + id;
                 if (isActive) {
-                  link.classList.add('text-emerald-600', 'dark:text-emerald-400', 'font-medium');
-                  link.classList.remove('text-neutral-600', 'dark:text-neutral-400');
+                  link.classList.add('text-accent-ink', 'font-medium');
+                  link.classList.remove('text-muted');
                 } else {
-                  link.classList.remove('text-emerald-600', 'dark:text-emerald-400', 'font-medium');
-                  link.classList.add('text-neutral-600', 'dark:text-neutral-400');
+                  link.classList.remove('text-accent-ink', 'font-medium');
+                  link.classList.add('text-muted');
                 }
               });
             }
@@ -212,6 +217,24 @@
     }
   }
 
+  // 8. The open phone menu covers the page, so Tab stays inside the header. The toggle comes
+  // after the menu's links in the markup: without this, Tab leaves for the covered page.
+  function setupMenuFocus() {
+    var nav = document.getElementById('site-header');
+    if (!nav || nav.dataset.focusBound) return;
+    nav.dataset.focusBound = 'true';
+    nav.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || !nav.classList.contains('is-open')) return;
+      var stops = Array.from(nav.querySelectorAll('a[href]:not(.skip-link), button')).filter(function (el) {
+        return el.getClientRects().length > 0;
+      });
+      var edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+      if (document.activeElement !== edge) return;
+      e.preventDefault();
+      (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+    });
+  }
+
   // 6. Visual content editor: only fetched when ?edit=1 is present, so regular
   // visitors never download it. Once loaded it handles later navigations itself.
   function loadContentEditorIfRequested() {
@@ -234,6 +257,7 @@
     setupReadingProgressAndToc();
     setupCommandPaletteTrigger();
     setupHeaderScroll();
+    setupMenuFocus();
     loadContentEditorIfRequested();
   }
 

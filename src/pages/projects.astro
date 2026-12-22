@@ -107,12 +107,12 @@ const avgUptime =
         </div>
         <div class="border-t border-line p-5 sm:border-t-0 sm:border-l sm:p-6">
           <p class="meta">Monitored endpoints</p>
-          <p class="mt-1 text-2xl font-semibold tracking-tight text-ink">{totalServices}</p>
+          <p class="mt-1 text-2xl font-semibold tracking-tight text-ink">{dbError ? '—' : totalServices}</p>
         </div>
         <div class="border-t border-line p-5 sm:border-t-0 sm:border-l sm:p-6">
           <p class="meta">Avg 30-day uptime</p>
           <p class="mt-1 text-2xl font-semibold tracking-tight text-ink">{avgUptime ? `${avgUptime}%` : '—'}</p>
-          {!avgUptime && <p class="meta mt-1">Awaiting initial checks</p>}
+          {!avgUptime && !dbError && <p class="meta mt-1">Awaiting initial checks</p>}
         </div>
         <div class="border-t border-line p-5 sm:border-t-0 sm:border-l sm:p-6">
           <p class="meta">Check interval</p>
@@ -154,10 +154,10 @@ const avgUptime =
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Visit ${project.name}`}
-                      class="group inline-flex items-center gap-2 transition-colors hover:text-accent-ink dark:hover:text-accent"
+                      class="group inline transition-colors hover:text-accent-ink dark:hover:text-accent"
                     >
                       <span data-project-id={project.id} data-project-field="name">{project.name}</span>
-                      <span aria-hidden="true" class="text-base text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">&#8599;</span>
+                      <span aria-hidden="true" class="ml-2 inline-block text-base text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">&#8599;</span>
                     </a>
                   </h2>
                   <p class="max-w-2xl leading-relaxed text-ink-2" data-project-id={project.id} data-project-field="description">
@@ -182,12 +182,12 @@ const avgUptime =
                           {project.has_history && project.uptime_percentage_30d !== null ? `${project.uptime_percentage_30d}%` : 'No data yet'}
                         </dd>
                       </div>
-                      {project.latest_latency_ms !== null && (
+                      {project.latest_latency_ms ? (
                         <div>
                           <dt class="meta">{strings.projects.latency}</dt>
-                          <dd class="mt-0.5 font-medium text-ink">{project.latest_latency_ms}ms</dd>
+                          <dd class="mt-0.5 font-medium text-ink">{project.latest_latency_ms} ms</dd>
                         </div>
-                      )}
+                      ) : null}
                       <div class="col-span-2 lg:col-span-1">
                         <dt class="meta">Last checked</dt>
                         <dd class="mt-0.5 text-ink-2">
@@ -301,7 +301,7 @@ const avgUptime =
       <div class="space-y-4 leading-relaxed text-ink-2">
         <p>
           Status checks run automatically every 5 minutes in a Cloudflare Worker via Cron Triggers
-          (<code class="rounded bg-sunken px-1.5 py-0.5 text-[0.8em] text-ink">*/5 * * * *</code>). Pings are dispatched
+          (<code class="whitespace-nowrap rounded bg-sunken px-1.5 py-0.5 text-[0.8em] text-ink">*/5 * * * *</code>). Pings are dispatched
           concurrently to project health targets, and round-trip latencies are stored in Cloudflare D1.
         </p>
         <p class="text-muted">Public pages serve edge-cached aggregated metrics with zero runtime overhead.</p>

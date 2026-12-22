@@ -101,6 +101,7 @@ function formatDate(date: Date): string {
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <a
               href="/blog"
+              aria-current={!selectedTag ? 'true' : undefined}
               class:list={[
                 'inline-flex min-h-9 items-center rounded-full border px-3 transition-colors',
                 !selectedTag
@@ -115,6 +116,7 @@ function formatDate(date: Date): string {
               return (
                 <a
                   href={isActive ? '/blog' : `/blog?tag=${encodeURIComponent(tag)}`}
+                  aria-current={isActive ? 'true' : undefined}
                   class:list={[
                     'inline-flex min-h-9 items-center rounded-full border px-3 transition-colors',
                     isActive

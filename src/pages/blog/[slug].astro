@@ -23,6 +23,8 @@ let postPublishedAt = new Date();
 let postReadingTime = 1;
 let postTags: string[] = [];
 let contentHtml = '';
+// Body component of a content-collection post (the fallback has no pre-rendered HTML)
+let Content: Awaited<ReturnType<typeof render>>['Content'] | null = null;
 let tocHeadings: Array<{ depth: number; text: string; slug: string }> = [];
 let prevPostLink: { slug: string; title: string } | null = null;
 let nextPostLink: { slug: string; title: string } | null = null;
@@ -87,6 +89,7 @@ if (!contentHtml) {
   postTags = cPost.data.tags;
 
   const rendered = await render(cPost);
+  Content = rendered.Content;
   tocHeadings = rendered.headings.filter((h) => h.depth === 2 || h.depth === 3);
 
   if (postIndex < collectionPosts.length - 1) {
@@ -223,11 +226,12 @@ const schemaOrgArticle = {
     <div
       class="prose prose-neutral dark:prose-invert max-w-none text-base sm:text-[1.0625rem] leading-relaxed
         prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-ink prose-p:text-ink-2 prose-li:text-ink-2 prose-strong:text-ink
-        prose-a:text-accent-ink dark:prose-a:text-accent prose-a:underline prose-a:underline-offset-2 prose-a:decoration-emerald-500/40 hover:prose-a:decoration-emerald-500
+        prose-a:text-accent-ink dark:prose-a:text-accent prose-a:underline prose-a:underline-offset-2 prose-a:decoration-accent/40 hover:prose-a:decoration-accent
         prose-code:font-mono prose-code:text-[13px] prose-code:before:content-none prose-code:after:content-none
         prose-pre:bg-surface prose-pre:border prose-pre:border-line prose-pre:rounded-xl"
-      set:html={contentHtml}
-    />
+    >
+      {Content ? <Content /> : <Fragment set:html={contentHtml} />}
+    </div>
 
     <!-- Divider -->
     <hr class="border-line" />
