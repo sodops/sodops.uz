@@ -64,13 +64,6 @@ export default function CommandPalette() {
       },
       {
         type: 'page',
-        title: 'Tag: #k3s',
-        description: 'Filter posts tagged with #k3s',
-        url: '/blog?tag=k3s',
-        keywords: 'tag k3s kubernetes cluster',
-      },
-      {
-        type: 'page',
         title: 'Tag: #cloudflare',
         description: 'Filter posts tagged with #cloudflare',
         url: '/blog?tag=cloudflare',
@@ -205,6 +198,13 @@ export default function CommandPalette() {
       class="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-neutral-950/50 backdrop-blur-xs transition-opacity duration-150 animate-in fade-in"
       onClick={() => setIsOpen(false)}
       onKeyDown={(e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          // closes only the palette: an open phone menu behind it listens on document
+          e.preventDefault();
+          e.stopPropagation();
+          setIsOpen(false);
+          return;
+        }
         if (e.key !== 'Tab') return;
         const root = e.currentTarget as HTMLElement;
         const focusables = Array.from(root.querySelectorAll<HTMLElement>(
@@ -232,7 +232,7 @@ export default function CommandPalette() {
         {/* Search Input Bar */}
         <div class="flex items-center gap-3 px-4 py-3.5 border-b border-neutral-200/80 dark:border-neutral-800/80 focus-within:shadow-[inset_0_-2px_0_var(--action)]">
           <svg
-            class="w-4 h-4 text-neutral-400 dark:text-neutral-500 shrink-0"
+            class="w-4 h-4 text-muted shrink-0"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -260,19 +260,19 @@ export default function CommandPalette() {
             onInput={(e: Event) => setQuery((e.target as HTMLInputElement).value)}
             onKeyDown={handleInputKeyDown}
             placeholder="Search, e.g. projects…"
-            class="w-full bg-transparent text-sm font-sans placeholder:text-neutral-400 dark:placeholder:text-neutral-500 outline-none text-neutral-900 dark:text-neutral-100"
+            class="w-full bg-transparent text-sm font-sans placeholder:text-muted outline-none text-neutral-900 dark:text-neutral-100"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              class="text-xs text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 cursor-pointer"
+              class="text-xs text-muted hover:text-ink cursor-pointer"
               aria-label="Clear query"
             >
               Clear
             </button>
           )}
-          <span class="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">
+          <span class="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-muted border border-neutral-200 dark:border-neutral-700">
             ESC
           </span>
         </div>
@@ -281,16 +281,16 @@ export default function CommandPalette() {
         <div
           ref={listRef}
           id="command-palette-results"
-          role="listbox"
-          aria-label="Search suggestions"
+          role={filteredItems.length > 0 ? 'listbox' : undefined}
+          aria-label={filteredItems.length > 0 ? 'Search suggestions' : undefined}
           class="flex-1 overflow-y-auto overscroll-contain p-2 space-y-1"
         >
-          {isLoading && searchItems.length === 0 ? (
-            <div class="py-10 text-center text-xs font-mono text-neutral-400 dark:text-neutral-500">
+          {filteredItems.length === 0 && isLoading ? (
+            <div role="status" class="py-10 text-center text-xs font-mono text-muted">
               Loading search index…
             </div>
           ) : filteredItems.length === 0 ? (
-            <div class="py-10 text-center text-xs font-mono text-neutral-400 dark:text-neutral-500">
+            <div role="status" class="py-10 text-center text-xs font-mono text-muted">
               No results for “{query}”. Try a page name such as Projects.
             </div>
           ) : (
@@ -310,7 +310,7 @@ export default function CommandPalette() {
               return (
                 <div key={`${item.type}-${item.title}-${index}`}>
                   {showGroupHeader && (
-                    <div class="px-3 pt-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-semibold select-none">
+                    <div class="px-3 pt-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted font-semibold select-none">
                       {groupLabel}
                     </div>
                   )}
@@ -341,7 +341,7 @@ export default function CommandPalette() {
                     <span
                       class={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded shrink-0 ${
                         item.type === 'action'
-                          ? 'bg-accent-soft text-accent-ink dark:text-accent'
+                          ? 'bg-accent-soft text-accent-ink'
                           : item.type === 'post'
                             ? 'bg-sunken text-ink-2'
                             : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
@@ -354,16 +354,16 @@ export default function CommandPalette() {
                         {item.title}
                       </div>
                       {item.description && (
-                        <div class="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                        <div class="text-[11px] text-muted truncate">
                           {item.description}
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <div class="flex items-center gap-2 shrink-0 text-[11px] font-mono text-neutral-400 dark:text-neutral-500">
+                  <div class="flex items-center gap-2 shrink-0 text-[11px] font-mono text-muted">
                     {item.date && <span>{item.date}</span>}
-                    {isSelected && <span class="text-accent-ink dark:text-accent" aria-hidden="true">&crarr;</span>}
+                    {isSelected && <span class="text-accent-ink" aria-hidden="true">&crarr;</span>}
                   </div>
                 </OptionTag>
               </div>
@@ -373,7 +373,7 @@ export default function CommandPalette() {
         </div>
 
         {/* Footer shortcuts helper */}
-        <div class="px-4 py-2 border-t border-neutral-200/80 dark:border-neutral-800/80 bg-neutral-50/50 dark:bg-neutral-900/50 flex items-center justify-between text-[11px] font-mono text-neutral-400 dark:text-neutral-500">
+        <div class="px-4 py-2 border-t border-neutral-200/80 dark:border-neutral-800/80 bg-neutral-50/50 dark:bg-neutral-900/50 flex items-center justify-between text-[11px] font-mono text-muted">
           <div class="flex items-center gap-3">
             <span>
               <kbd class="px-1 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
