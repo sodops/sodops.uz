@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { resolveAdminAuth } from '../../../../lib/admin-request-auth';
 import { getPostById, savePost, deletePost } from '../../../../lib/db';
+import { isSlugConflict, validatePostBody } from '../../../../lib/post-input';
 
 import { env } from 'cloudflare:workers';
 
@@ -66,13 +67,9 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
 
   try {
     const body: any = await request.json();
+    const problem = validatePostBody(body);
+    if (problem) return Response.json({ error: problem }, { status: 400 });
     const content = body.content ?? body.content_markdown;
-    if (!body.title || !content || !body.slug) {
-      return new Response(
-        JSON.stringify({ error: 'Title, content, and slug are required' }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
 
     const MAX_CONTENT_BYTES = 64 * 1024; // 64 KB limit (~12,000 words)
     const contentBytes = new TextEncoder().encode(content).length;
@@ -85,14 +82,25 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
       );
     }
 
+    const existing = await getPostById(env.DB, id);
+    if (!existing) return Response.json({ error: 'Post not found' }, { status: 404 });
+    // shortcut: check-then-write, so two saves in the same instant can still race; move into the UPDATE if there is ever more than one editor.
+    if (body.expected_updated_at && body.expected_updated_at !== existing.updated_at) {
+      return Response.json(
+        { error: 'This post was changed in another tab. Copy your text, reload, and apply it again.' },
+        { status: 409 }
+      );
+    }
+
     const saved = await savePost(env.DB, {
       id,
       title: body.title,
       slug: body.slug,
       content,
       excerpt: body.excerpt,
-      cover_image: body.cover_image,
-      published: body.published,
+      // The editor form has no cover field: keep the stored value when it is not sent.
+      cover_image: body.cover_image ?? existing.cover_image,
+      published: body.published ?? existing.published,
       published_at: body.published_at,
       tags: body.tags,
     });
@@ -101,7 +109,7 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
     try {
       const { cache } = await import('cloudflare:workers');
       if (cache && typeof cache.purge === 'function') {
-        await cache.purge({ tags: ['blog', 'home', `post-${body.slug}`] });
+        await cache.purge({ tags: ['blog', 'home', `post-${saved.slug}`] });
       }
     } catch {
       // Ignore if cache API not available
@@ -111,6 +119,9 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (err: any) {
+    if (isSlugConflict(err)) {
+      return Response.json({ error: 'Another post already uses this slug' }, { status: 409 });
+    }
     return new Response(JSON.stringify({ error: err?.message || 'Server error' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
