@@ -84,6 +84,20 @@ test.describe('Real Browser & Security Verification', () => {
     await expect(page.locator('h1')).toBeVisible();
   });
 
+  test('a listed post has a body, working contents links, and is searchable', async ({ page, request }) => {
+    await page.goto('/blog');
+    const href = await page.locator('main a[href^="/blog/"]').first().getAttribute('href');
+    await page.goto(href!);
+    expect((await page.locator('.prose').innerText()).trim().length).toBeGreaterThan(200);
+    const targets = await page.locator('article a[href^="#"]').evaluateAll((links) =>
+      links.map((a) => a.getAttribute('href')!.slice(1))
+    );
+    expect(targets.length).toBeGreaterThan(0);
+    for (const id of targets) await expect(page.locator(`[id="${id}"]`)).toHaveCount(1);
+    const index: Array<{ url: string }> = await (await request.get('/api/search.json')).json();
+    expect(index.map((item) => item.url)).toContain(href);
+  });
+
   test('loads /projects with clean console, no CSP violations, and lists font URLs', async ({ page }) => {
     const fontUrls: string[] = [];
     page.on('response', (res) => {

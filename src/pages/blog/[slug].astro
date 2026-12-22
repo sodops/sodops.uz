@@ -119,7 +119,7 @@ function formatDate(date: Date): string {
 }
 
 const siteBase = (import.meta.env.SITE_URL || Astro.site?.toString() || 'https://sodops.uz').replace(/\/$/, '');
-const postUrl = new URL(Astro.url.pathname, siteBase).toString();
+const postUrl = new URL(Astro.url.pathname.replace(/\/+$/, ''), siteBase).toString();
 
 // JSON-LD structured data for BlogPosting
 const schemaOrgArticle = {
@@ -155,7 +155,7 @@ const schemaOrgArticle = {
   ></div>
 
   <!-- JSON-LD Structured Data -->
-  <script type="application/ld+json" set:html={JSON.stringify(schemaOrgArticle)} />
+  <script type="application/ld+json" set:html={JSON.stringify(schemaOrgArticle).replace(/</g, '\\u003c')} />
 
   <article class="wrap"><div class="wrap-prose space-y-8 pb-16 pt-10 sm:pb-24 sm:pt-14">
     <!-- Back Navigation -->

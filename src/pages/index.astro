@@ -175,7 +175,7 @@ const monitorDiagram = {
 ---
 
 <BaseLayout title={strings.site.title} closing>
-  <script type="application/ld+json" set:html={JSON.stringify(personJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(personJsonLd).replace(/</g, '\\u003c')} />
 
   <!-- hero-centred (dealt): the pill, the greeting, the intro, two actions, then the live status
        console in the lit frame (the site's own product: the monitoring it runs) -->

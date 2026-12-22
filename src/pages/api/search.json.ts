@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { getCollection } from 'astro:content';
 import { env } from 'cloudflare:workers';
 import { getPublishedPosts } from '../../lib/db';
 import { buildSearchIndex } from '../../lib/search';
@@ -18,10 +19,18 @@ export const GET: APIRoute = async ({ locals }) => {
     failed = true;
   }
 
+  // Same fallback as /blog: posts that exist only as Markdown must be searchable too.
+  if (posts.length === 0) {
+    posts = (await getCollection('posts', ({ data }) => !data.draft)).map(({ data }) => ({
+      ...data,
+      published_at: data.published_at.toISOString(),
+    }));
+  }
+
   const items = buildSearchIndex(posts);
 
   if (failed) {
-    // Pages stay searchable, but an index without posts must not be cached.
+    // Stay searchable, but do not cache an index built while D1 was failing.
     return new Response(JSON.stringify(items), {
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
