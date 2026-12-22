@@ -9,6 +9,7 @@ import { env } from 'cloudflare:workers';
 import { OPEN_SOURCE_PROJECTS, GITHUB_USER, projectPath, repoUrl, mergeWithGitHub } from '../lib/open-source-projects';
 import { getPublicRepositories, type PublicRepository } from '../lib/github';
 import StatusPill from '../components/StatusPill.astro';
+import { uptimeChart } from '../lib/uptime-chart';
 import UptimeBars from '../components/UptimeBars.astro';
 
 export const prerender = false;
@@ -53,19 +54,19 @@ const overallStatus = dbError
   title={getSiteCopy(Astro.locals,'projects.title')}
   description={getSiteCopy(Astro.locals,'projects.description')}
 >
-  <div class="wrap pb-20 sm:pb-28">
-    <header class="page-head">
-      <h1 class="page-title" data-edit-key="projects.title">{getSiteCopy(Astro.locals,'projects.title')}</h1>
-      <p data-edit-key="projects.description">{getSiteCopy(Astro.locals,'projects.description')}</p>
+  <div class="study">
+    <header class="study-head">
+      <h1 data-edit-key="projects.title">{getSiteCopy(Astro.locals,'projects.title')}</h1>
+      <p class="lead" data-edit-key="projects.description">{getSiteCopy(Astro.locals,'projects.description')}</p>
     </header>
 
     <!-- Open source repositories (not monitored) -->
-    <section aria-label={strings.projects.openSourceTitle}>
+    <section class="sheet" aria-label={strings.projects.openSourceTitle}>
       <ul>
         {openSource.projects.map((project) => (
           <li class="row split">
-            <h2>
-              <a href={projectPath(project)}><span class="cut inline-block" data-name={project.name}><span>{project.name}</span></span></a>
+            <h2 class="section-title">
+              <a href={projectPath(project)}>{project.name}</a>
             </h2>
             <div class="space-y-3">
               <p class="max-w-xl">{project.description}</p>
@@ -93,17 +94,20 @@ const overallStatus = dbError
     </section>
 
     <!-- Monitored sites -->
-    <section class="pt-24 sm:pt-32" aria-labelledby="status-h">
-      <h2 id="status-h" class="page-title">
+    <section class="pt-16 sm:pt-24" aria-labelledby="status-h">
+      <div class="study-head">
+      <h2 id="status-h">
         {overallStatus === 'unknown' && 'No recent monitoring data'}
         {overallStatus === 'up' && 'Everything is up'}
         {overallStatus === 'degraded' && 'Something is slow or failing'}
         {overallStatus === 'down' && 'Something is down'}
       </h2>
-      <p class="mt-5 mb-12 max-w-xl text-lg text-muted">
-        A Cloudflare Worker requests each site every five minutes and stores the answer. Each line below is one of the last
-        30 days. The longer the line, the slower the answer. Amber marks a day with a failed check, red a day when every check failed.
+      <p class="max-w-xl">
+        A Cloudflare Worker requests each site every five minutes and stores the answer. Each bar below is one of the last
+        30 days. The longer the bar, the slower the answer. Amber marks a day with a failed check, red a day when every check failed.
       </p>
+      </div>
+      <div class="sheet">
       {
         projects.length === 0 ? (
           <p class="row text-muted">
@@ -114,13 +118,13 @@ const overallStatus = dbError
             <article class="row split">
               <div class="space-y-3">
                 <h3 class="section-title">
-                  <a href={project.url} class="hover:underline decoration-1 underline-offset-[0.2em]" data-project-id={project.id} data-project-field="name">{project.name}</a>
+                  <a href={project.url} data-project-id={project.id} data-project-field="name">{project.name}</a>
                 </h3>
                 <p class="max-w-xl text-muted" data-project-id={project.id} data-project-field="description">{project.description}</p>
                 {project.repo_url && <a href={project.repo_url} class="link link-row meta" aria-label={`Source code of ${project.name}`}>{strings.projects.viewSource}</a>}
               </div>
               <div class="space-y-4">
-                {project.current_status !== 'paused' && project.has_history && <UptimeBars history={project.uptime_history_30d} />}
+                {project.current_status !== 'paused' && project.has_history && <UptimeBars chart={uptimeChart(project.uptime_history_30d)} />}
                 <p>
                   <StatusPill status={project.current_status} />{project.current_status === 'paused' ? '. It is not being checked.' : (
                     <span class="text-muted">
@@ -143,6 +147,7 @@ const overallStatus = dbError
           ))
         )
       }
+      </div>
     </section>
   </div>
 </BaseLayout>

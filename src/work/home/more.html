@@ -1,0 +1,24 @@
+<section class="ws has-head" id="more" aria-label="More work" data-title="More work" data-line="Flashcards, a desktop as code, a wallpaper tool, a course site and a Telegram bot."><div class="ws-head"><h2>More work</h2><div><p class="lead">Five smaller projects. All of the code is public.</p></div></div><div class="strip"><div class="track"><div class="col" data-name="AnkiFlow" style="--p:0.3333333333333333">
+<article class="win is-anki" tabindex="-1" aria-label="AnkiFlow" data-first>
+  <header class="win-bar"><span class="win-title">ankiflow</span></header>
+  <div class="win-body"><div class="about"><h3>AnkiFlow</h3><p>Flashcards that wait longer each time you remember them. Next.js, Supabase, PostgreSQL.</p></div>
+        <div class="anki" data-anki><div class="card-f"><p data-front></p><p data-back></p><button type="button" class="text-btn" data-next>Next card</button></div>
+        <div class="grades"><button type="button" data-q="0">Again<small></small></button><button type="button" data-q="2">Hard<small></small></button><button type="button" data-q="3">Good<small></small></button><button type="button" data-q="5">Easy<small></small></button></div>
+        <ol class="waits" data-steps aria-label="How long the card waited after each answer"></ol></div></div><footer class="win-foot"><span>The app's own SM-2 scheduler</span><a href="https://anki-formatter.vercel.app">Open the app</a><a href="/projects/anki-formatter">Open project</a></footer>
+</article><span class="grip" aria-hidden="true"></span></div><div class="col" data-name="NixOS, WPE" style="--p:0.3333333333333333">
+<article class="win is-code" tabindex="-1" aria-label="NixOS configuration" style="--grow:1.15">
+  <header class="win-bar"><span class="win-title">modules/core/default.nix</span></header>
+  <div class="win-body"><div class="about"><h3>NixOS configuration</h3><p>My whole desktop written down as code, so it can be rebuilt with one command.</p></div><pre class="code" tabindex="0" aria-label="modules/core/default.nix, lines 24 to 30"><code><span class="ln" data-n="24"><span class="t-c"># Optimization</span></span><span class="ln" data-n="25">services.fstrim.enable = <span class="t-k">true</span>;</span><span class="ln" data-n="26">nix.gc = {</span><span class="ln" data-n="27">  automatic = <span class="t-k">true</span>;</span><span class="ln" data-n="28">  dates = <span class="t-s">&quot;weekly&quot;</span>;</span><span class="ln" data-n="29">  options = <span class="t-s">&quot;--delete-older-than 7d&quot;</span>;</span><span class="ln" data-n="30">};</span></code></pre></div><footer class="win-foot"><span>Nix Flakes, Home Manager</span><a href="/projects/nix-flake-gnome">Open project</a></footer>
+</article>
+<article class="win has-cmds" tabindex="-1" aria-label="WPE" style="--grow:1">
+  <header class="win-bar"><span class="win-title">wpe</span></header>
+  <div class="win-body"><div class="about"><h3>WPE</h3><p>Controls Wallpaper Engine on Linux from the command line, with favourites, presets and autostart.</p></div><dl class="cmds" tabindex="0"><div><dt>wpe start &lt;ID&gt;</dt><dd>show a wallpaper</dd></div><div><dt>wpe next</dt><dd>switch to the next one</dd></div><div><dt>wpe fav add</dt><dd>keep a favourite</dd></div><div><dt>wpe preset save</dt><dd>remember a setup</dd></div></dl></div><footer class="win-foot"><span>Bash, systemd</span><a href="/projects/wpe">Open project</a></footer>
+</article><span class="grip" aria-hidden="true"></span></div><div class="col" data-name="EduSpace, voice bot" style="--p:0.3333333333333333">
+<article class="win is-shot has-about" tabindex="-1" aria-label="EduSpace" style="--grow:1.15">
+  <header class="win-bar"><span class="win-title">eduspace</span></header>
+  <div class="win-body"><div class="about"><h3>EduSpace</h3><p>Video lessons, a quiz, and a PDF certificate for passing with 80%.</p></div><img src="/img/eduspace.webp" width="1280" height="800" alt="An EduSpace course page with the lesson plan and price" loading="lazy"></div><footer class="win-foot"><span>A React prototype with sample data</span><a href="/projects/talim">Open project</a></footer>
+</article>
+<article class="win has-chat" tabindex="-1" aria-label="Audio to Voice Bot" style="--grow:1">
+  <header class="win-bar"><span class="win-title">voice bot</span></header>
+  <div class="win-body"><div class="about"><h3>Audio to Voice Bot</h3><p>A Telegram bot that turns an audio file into a voice message.</p></div><div class="chat" tabindex="0"><p class="is-me">audio file</p><p lang="uz">✅ Audio qabul qilindi. Iltimos, kuting...</p><p class="voice"><i aria-hidden="true"></i>voice message, up to 60 s</p></div></div><footer class="win-foot"><span>Drawn from the code; the bot answers in Uzbek</span><a href="/projects/nm2vbot">Open project</a></footer>
+</article><span class="grip" aria-hidden="true"></span></div></div></div></section>

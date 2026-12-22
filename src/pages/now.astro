@@ -16,12 +16,13 @@ const parts = [
 ---
 
 <BaseLayout title={copy('now.title')} description={strings.now.description}>
-  <div class="wrap pb-20 sm:pb-28">
-    <header class="page-head">
-      <h1 class="page-title" data-edit-key="now.title">{copy('now.title')}</h1>
-      <p data-edit-key="now.intro">{copy('now.intro')}</p>
-      <time class="meta" datetime={lastUpdated}>{strings.now.updated}: {lastUpdated}</time>
+  <div class="study">
+    <header class="study-head">
+      <h1 data-edit-key="now.title">{copy('now.title')}</h1>
+      <p class="lead" data-edit-key="now.intro">{copy('now.intro')}</p>
+      <time datetime={lastUpdated}>{strings.now.updated}: {lastUpdated}</time>
     </header>
+    <div class="sheet">
     {parts.map(({ id, href }) => (
       <section class="row split">
         <h2 class="section-title" data-edit-key={`now.${id}.title`}>{copy(`now.${id}.title`)}</h2>
@@ -31,5 +32,6 @@ const parts = [
         </div>
       </section>
     ))}
+    </div>
   </div>
 </BaseLayout>

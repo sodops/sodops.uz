@@ -3,19 +3,14 @@ import AxeBuilder from '@axe-core/playwright';
 
 const ROUTES = ['/', '/blog', '/projects', '/projects/ai-home', '/projects/anki-formatter', '/projects/wpe', '/uses', '/now', '/404'];
 
-// The scene is cut once on load; measure the page at rest.
 async function settled(page: import('@playwright/test').Page) {
-  await page.waitForFunction(() => {
-    const scene = document.querySelector('.scene');
-    return !scene || scene.classList.contains('is-cut');
-  });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(400); // the wallpaper and its colours are set by scripts
 }
 
 test.describe('A11y: Axe-Core WCAG AA Compliance', () => {
   for (const route of ROUTES) {
-    test(`axe audit on ${route} (Desktop, day theme)`, async ({ page }) => {
-      await page.addInitScript(() => localStorage.setItem('theme', 'light'));
+    test(`axe audit on ${route} (Desktop, light wallpaper)`, async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('wall', 'raster'));
       await page.goto(route);
       await page.waitForLoadState('domcontentloaded');
       await settled(page);
@@ -34,7 +29,7 @@ test.describe('A11y: Axe-Core WCAG AA Compliance', () => {
       ).toEqual([]);
     });
 
-    test(`axe audit on ${route} (Mobile 360px, night theme)`, async ({ page }) => {
+    test(`axe audit on ${route} (Mobile 360px, dark wallpaper)`, async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
       await page.goto(route);
       await page.waitForLoadState('domcontentloaded');
@@ -54,6 +49,14 @@ test.describe('A11y: Axe-Core WCAG AA Compliance', () => {
       ).toEqual([]);
     });
   }
+
+  test('axe audit of the open Overview', async ({ page }) => {
+    await page.goto('/#overview');
+    await expect(page.locator('html')).toHaveClass(/overview/);
+    await settled(page);
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  });
 
   test('Skip Link is present, functional, and navigates to #main-content', async ({ page }) => {
     await page.goto('/');

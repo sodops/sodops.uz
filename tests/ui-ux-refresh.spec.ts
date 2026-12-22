@@ -2,13 +2,6 @@ import { test, expect } from '@playwright/test';
 import { assertNoHorizontalOverflow } from './test-helper';
 
 test.describe('UI/UX refresh regressions', () => {
-  test('homepage offers primary portfolio and contact actions', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.getByRole('link', { name: 'See my work' })).toBeInViewport();
-    await expect(page.getByRole('link', { name: 'Code on GitHub: wallctl' })).toHaveAttribute('href', 'https://github.com/sodops/wallctl');
-    await expect(page.locator('main').getByRole('link', { name: 'me@sodops.uz' })).toHaveAttribute('href', 'mailto:me@sodops.uz');
-  });
-
   test('published pages are free from placeholder copy', async ({ page }) => {
     for (const route of ['/uses', '/now']) {
       await page.goto(route);
@@ -17,17 +10,17 @@ test.describe('UI/UX refresh regressions', () => {
     }
   });
 
-  test('mobile navigation and theme controls remain usable at 320px', async ({ page }) => {
+  test('the bar and its controls remain usable at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto('/');
     await assertNoHorizontalOverflow(page);
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
-    const theme = page.getByRole('button', { name: 'Toggle theme' });
-    await expect(theme).toBeVisible();
-    const bounds = await theme.boundingBox();
-    expect(bounds).not.toBeNull();
-    expect(bounds!.width).toBeGreaterThanOrEqual(44);
-    expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    const wallpaper = page.getByRole('button', { name: 'Next wallpaper' });
+    const bounds = (await wallpaper.boundingBox())!;
+    expect(bounds.width).toBeGreaterThanOrEqual(44);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+    const mail = (await page.getByRole('link', { name: 'Email me' }).boundingBox())!;
+    expect(mail.x + mail.width).toBeLessThanOrEqual(320);
   });
 
   test('command palette Tab reaches controls without escaping dialog', async ({ page }) => {
@@ -59,17 +52,5 @@ test.describe('UI/UX refresh regressions', () => {
       const nav = await page.locator('nav[aria-label="Main navigation"]').boundingBox();
       expect(box!.y).toBeGreaterThanOrEqual(nav!.y + nav!.height);
     }
-  });
-
-  test('snow holds still on battery until the visitor starts it', async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.assign(navigator, { getBattery: async () => Object.assign(new EventTarget(), { charging: false }) });
-    });
-    await page.goto('/');
-    const button = page.locator('[data-snow]');
-    await expect(page.locator('[data-snow-note]')).toContainText('on battery');
-    await expect(button).toHaveText('Let it snow');
-    await button.click();
-    await expect(button).toHaveText('Stop the snow');
   });
 });

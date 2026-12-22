@@ -1,32 +1,17 @@
 ---
-import type { DayStatus } from '../lib/db';
+import type { UptimeChart } from '../lib/uptime-chart';
 
 interface Props {
-  history: DayStatus[];
+  chart: UptimeChart;
 }
-const { history } = Astro.props;
-
-// One line per day, as long as the average answer took. Capped at three times the median,
-// so one very slow day does not flatten the other 29.
-const times = history.flatMap((d) => (d.status !== 'none' && d.avgLatency ? [d.avgLatency] : [])).sort((a, b) => a - b);
-const cap = (times[Math.floor(times.length / 2)] ?? 1) * 3;
-const longest = Math.min(cap, times.at(-1) ?? 1);
-const height = (day: DayStatus) =>
-  day.status === 'none' ? 4 : Math.round(12 + 88 * Math.min(1, (day.avgLatency ?? 0) / longest));
-
-function dayLabel(day: DayStatus) {
-  return day.status === 'none'
-    ? `${day.date}: no checks`
-    : `${day.date}: ${day.percent}% available${day.avgLatency !== undefined ? `, ${day.avgLatency} ms on average` : ''}`;
-}
-const degraded = history.filter((d) => d.status === 'degraded').length;
-const down = history.filter((d) => d.status === 'down').length;
+const { chart } = Astro.props;
 ---
 
 <div
   class="days"
+  data-days
   role="img"
-  aria-label={`Last 30 days, one line per day; longer lines are slower days. ${degraded} degraded, ${down} with an outage.`}
+  aria-label={`Last 30 days, one bar per day; longer bars are slower days. ${chart.degraded.length} degraded, ${chart.down.length} with an outage.`}
 >
-  {history.map((day) => <span title={dayLabel(day)} class={day.status === 'none' ? '' : `is-${day.status}`} style={`height:${height(day)}%`} />)}
+  {chart.bars.map((b) => <span class={b.state || undefined} title={b.title} data-ms={b.ms} data-date={b.label}><i style={`height:${b.height}%`} /></span>)}
 </div>

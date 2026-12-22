@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { OPEN_SOURCE_PROJECTS, repoUrl } from './open-source-projects';
 
 describe('open source projects list', () => {
@@ -53,12 +54,13 @@ describe('mergeWithGitHub', () => {
 import { OPEN_SOURCE_PROJECTS as ALL, projectPath } from './open-source-projects';
 
 describe('project pages', () => {
-  it('gives every project its own address and a complete study', () => {
+  it('gives every project its own address and a page', () => {
     const paths = ALL.map(projectPath);
     assert.equal(new Set(paths).size, paths.length);
     for (const p of ALL) {
       assert.match(projectPath(p), /^\/projects\/[a-z0-9-]+$/);
-      assert.ok(p.study?.problem && p.study.limit && p.study.steps.length >= 3, `${p.repo} needs a full study`);
+      const page = `src/work${projectPath(p)}.html`;
+      assert.ok(existsSync(page), `${p.repo} needs ${page}`);
     }
   });
 });

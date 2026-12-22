@@ -39,7 +39,7 @@ test.describe('Visual content editor security and rendering', () => {
         await route.fulfill({
           status: 200, contentType: 'application/json',
           body: JSON.stringify({
-            defaults: {'home.headline': 'I run servers and build tools for Linux.'},
+            defaults: {'home.headline': 'I run servers and build Linux tools.'},
             overrides: {},
           }),
         });

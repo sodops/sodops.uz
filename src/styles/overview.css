@@ -1,0 +1,84 @@
+/* Overview: every workspace at once, scaled by the camera in js/strip.js.
+   --z is the scale it settles at, so sizes divided by it are screen pixels. */
+main { position: relative; }
+.ov-back, .ov-labels, .ov-tools, .ov-cards { display: none; }
+:root { --back: color-mix(in srgb, var(--win) 58%, #000); }
+[data-wall='raster'] { --back: #aab4b7; }
+
+.overview { overflow: hidden; }
+.overview main { transition: none; will-change: auto; }
+.overview .wall { opacity: 1; transition: none; }
+.overview .ov-back { display: block; position: fixed; inset: 0; z-index: -1; background: var(--back); }
+
+@media (min-width: 900px) {
+  .overview main { user-select: none; -webkit-user-select: none; touch-action: none; }
+  .overview .ws { position: relative; cursor: pointer; transform-origin: 0 0; border-radius: calc(10px / var(--z)); background: none; will-change: transform; }
+  .overview .ws.is-active { z-index: 1; }
+  /* painted at half size and doubled: it is only ever seen zoomed out */
+  .ws { position: relative; }
+  .ws-wall { position: absolute; top: 0; left: 0; width: 50%; height: 50%; transform: scale(2); transform-origin: 0 0; z-index: -1; visibility: hidden; }
+  .overview .ws-wall { visibility: visible; opacity: var(--q); border-radius: calc(5px / var(--z)); }
+  .overview .ws.is-active .ws-wall { box-shadow: 0 0 0 calc(2px / var(--z)) var(--acc); }
+  .overview .strip { overflow: visible; }
+  .overview .grip { display: none; }
+  .overview .col-text::before, .overview .ws-head::before { display: none; }
+
+  /* one button covers each window; what is inside waits until the camera is back */
+  .hit { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border-radius: inherit; cursor: pointer; }
+  .overview .ws .hit { pointer-events: auto; }
+  .hit:focus-visible { outline: none; }
+  .overview .ws .win.is-focused { box-shadow: 0 0 0 1px var(--line); }
+  .overview .ws.is-active .win.is-focused { box-shadow: 0 0 0 calc(3px / var(--z)) var(--acc); }
+  .overview .ws .win:hover { box-shadow: 0 0 0 calc(2px / var(--z)) var(--ink); }
+  .overview .ws.is-active .win.is-focused:hover { box-shadow: 0 0 0 calc(4px / var(--z)) var(--acc); }
+
+  .overview .ov-labels { display: block; position: fixed; inset: 0 auto 0 0; z-index: 2; width: clamp(190px, 17vw, 340px); pointer-events: none; background: linear-gradient(90deg, var(--back) calc(100% - 14px), transparent); }
+  .ov-label { position: absolute; inset: 0 0 auto; padding: 0 20px 0 clamp(14px, 1.4vw, 28px); display: grid; justify-items: start; gap: 8px; color: var(--ink); }
+  .ov-label h2, .ov-card h2 { font-size: 22px; line-height: 1.15; }
+  .ov-label p { font-size: 16px; line-height: 1.4; }
+  .ov-label a { pointer-events: auto; }
+  .ov-label .btn { margin-top: 6px; min-height: 40px; padding: 0 14px; }
+
+  .overview .ov-tools { display: grid; justify-items: start; gap: 12px; position: fixed; right: 16px; bottom: 16px; z-index: 4; padding: 8px; border-radius: 9px; background: var(--back); color: var(--ink); font-size: 14px; }
+  .ov-tools ul { display: grid; gap: 6px; }
+  .ov-tools .btn { min-height: 40px; padding: 0 14px; }
+}
+.ov-list { display: grid; justify-items: start; }
+.ov-list a { padding: 3px 0; color: var(--ink); font-size: 16px; line-height: 1.4; }
+.ov-tools [hidden] { display: none; }
+@media (min-width: 900px) and (hover: none) { .ov-tools ul { display: none; } }
+
+/* a held column, in the page and in Overview */
+.drop { position: absolute; top: 3px; bottom: 3px; width: calc(4px / var(--dz, 1)); margin-left: calc(-2px / var(--dz, 1)); border-radius: 4px; background: var(--acc); }
+.overview .drop { --dz: var(--z); }
+.track { position: relative; }
+.is-dragging .is-held { z-index: 3; }
+.is-dragging .is-held .win { box-shadow: 0 0 0 calc(3px / var(--dz, 1)) var(--acc), 0 calc(14px / var(--dz, 1)) calc(34px / var(--dz, 1)) rgb(0 0 0 / .45) !important; }
+.overview.is-dragging .is-held { --dz: var(--z); opacity: .92; }
+.overview.is-dragging .ws:has(.is-held) { z-index: 3; }
+
+/* text that a moved column has pushed onto the bright side of the wallpaper */
+@media (min-width: 900px) { .col ~ .col-text { background: var(--ground); border-radius: var(--r); } }
+
+/* ---------- small screens: a list of cards ---------- */
+@media (max-width: 899px) {
+  main .ws-wall { display: none; }
+  .overview .ov-cards { display: grid; align-content: start; gap: 30px; position: fixed; inset: var(--bar) 0 0; z-index: 4; overflow: hidden auto; overscroll-behavior: contain; padding: 16px 16px max(32px, env(safe-area-inset-bottom)); background: var(--back); color: var(--ink); }
+  .ov-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+  .ov-top h2 { font-size: 26px; }
+  .ov-top .swatches { display: flex; gap: 10px; }
+  .ov-top .swatches button { width: 40px; height: 36px; }
+  .ov-card { display: grid; justify-items: start; gap: 6px; cursor: pointer; }
+  .ov-card h2 { font-size: 22px; line-height: 1.15; }
+  .ov-card p:not(.ov-view *) { font-size: 16px; line-height: 1.4; max-width: 44em; }
+  .ov-card .btn { margin-top: 6px; }
+  .ov-list a { padding: 10px 0; }
+  .ov-view { position: relative; width: 100%; height: 170px; margin-bottom: 8px; border-radius: 10px; overflow: hidden; }
+  .ov-view .ws-wall { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ov-view > :nth-child(2) { position: absolute; top: 18px; left: 18px; width: 150%; min-height: 420px; transform: scale(.62); transform-origin: 0 0; }
+  .ov-view .hit { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+  .ov-view .hit:focus-visible { outline-offset: -3px; }
+  .is-now .ov-view { box-shadow: 0 0 0 3px var(--acc); }
+  .ov-cards.is-ghost { display: block; position: fixed; inset: 0; z-index: 3; padding: 0; overflow: hidden; background: none; pointer-events: none; }
+  .is-ghost .ov-view { transform-origin: 0 0; margin: 0; }
+}

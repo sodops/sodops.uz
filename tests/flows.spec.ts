@@ -111,21 +111,15 @@ test.describe('Playwright User Flows & Micro-Interactions', () => {
     const verifyGuards = setupPageGuards(page);
     await page.goto('/');
 
-    // Set dark theme via storage
-    await page.evaluate(() => {
-      localStorage.setItem('theme', 'dark');
-      document.documentElement.classList.add('dark');
-    });
+    await page.getByRole('button', { name: 'Raster wallpaper' }).click();
 
     // Navigate to /uses
     await page.click('nav a[href="/uses"]');
     await expect(page).toHaveURL(/\/uses/);
-    // a full page load since the kit's scripts replaced view transitions: let the head script run
     await page.waitForLoadState('domcontentloaded');
 
-    // Assert dark theme persisted across the navigation
-    const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
-    expect(isDark).toBe(true);
+    await expect(page.locator('html')).toHaveAttribute('data-wall', 'raster');
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
 
     // Browser back button
     await page.goBack();

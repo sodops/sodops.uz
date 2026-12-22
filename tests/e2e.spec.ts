@@ -75,7 +75,7 @@ test.describe('Real Browser & Security Verification', () => {
   test('loads home page (/) with clean console, no CSP violations, and no failed requests', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle(/sodiq/i);
-    await expect(page.locator('header')).toBeVisible();
+    await expect(page.locator('header.bar')).toBeVisible();
     await expect(page.locator('main')).toBeVisible();
   });
 

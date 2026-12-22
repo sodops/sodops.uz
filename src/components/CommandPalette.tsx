@@ -27,15 +27,11 @@ export default function CommandPalette() {
     () => [
       {
         type: 'action',
-        title: 'Toggle Theme',
-        description: 'Switch between light and dark mode',
-        keywords: 'theme dark light mode toggle',
+        title: 'Next wallpaper',
+        description: 'Changes the wallpaper and the colours with it',
+        keywords: 'theme dark light mode wallpaper colour',
         action: () => {
-          const isDark = document.documentElement.classList.toggle('dark');
-          document.getElementById('theme-toggle')?.setAttribute('aria-pressed', String(isDark));
-          try {
-            localStorage.setItem('theme', isDark ? 'dark' : 'light');
-          } catch {}
+          (window as any).SD?.run('next');
           setIsOpen(false);
         },
       },

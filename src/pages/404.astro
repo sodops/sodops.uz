@@ -1,23 +1,19 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Scene from '../components/Scene.astro';
 
 export const prerender = false;
 ---
 
-<BaseLayout title="404 - Page Not Found" description="The page you are looking for could not be found." scene>
-  <Scene>
-    <h1>There is no page here.</h1>
-    <p>404. The address is wrong, or the page has moved.</p>
-    <p>
-      <a class="link" href="/">Home</a>, <a class="link" href="/blog">blog</a>, or{' '}
-      <button type="button" id="error-search-trigger" class="link cursor-pointer">search the site</button>
-    </p>
-  </Scene>
-  <script>
-    document.getElementById('error-search-trigger')?.addEventListener('click', () => {
-      (window as any).__sodopsPaletteRequested = true;
-      window.dispatchEvent(new CustomEvent('open-command-palette'));
-    });
-  </script>
+<BaseLayout title="404 - Page Not Found" description="The page you are looking for could not be found.">
+  <div class="study">
+    <header class="study-head">
+      <h1>There is no page here.</h1>
+      <p class="lead">404. The address is wrong, or the page has moved.</p>
+      <p class="acts">
+        <a class="btn is-main" href="/">Home</a>
+        <a class="btn" href="/#overview">All work</a>
+        <button type="button" class="btn" data-search>Search the site</button>
+      </p>
+    </header>
+  </div>
 </BaseLayout>

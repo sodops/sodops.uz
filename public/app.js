@@ -1,31 +1,4 @@
 (function () {
-  function applyTheme() {
-    try {
-      var stored = localStorage.getItem('theme');
-      var isDark = stored !== 'light';
-      if (isDark) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-    } catch (e) {}
-  }
-
-  // 1. Theme toggle
-  function setupThemeToggle() {
-    var toggle = document.getElementById('theme-toggle');
-    if (!toggle || toggle.dataset.bound) return;
-    toggle.dataset.bound = 'true';
-    toggle.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
-    toggle.addEventListener('click', function () {
-      var isDark = document.documentElement.classList.toggle('dark');
-      toggle.setAttribute('aria-pressed', String(isDark));
-      try {
-        localStorage.setItem('theme', isDark ? 'dark' : 'light');
-      } catch (e) {}
-    });
-  }
-
   // Shortcut hint: Ctrl K by default, the Command key on macOS and iOS
   function setupShortcutHint() {
     var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -33,18 +6,6 @@
     var trigger = document.getElementById('cmd-k-trigger');
     if (trigger) trigger.setAttribute('title', 'Search (\u2318K)');
   }
-
-  // The footer's address, for people whose browser has no mail program
-  document.querySelectorAll('[data-copy-email]').forEach(function (button) {
-    if (!navigator.clipboard) return;
-    button.hidden = false;
-    button.addEventListener('click', function () {
-      navigator.clipboard.writeText(document.getElementById('contact-email').textContent.trim()).then(
-        function () { button.textContent = 'Address copied'; },
-        function () { button.textContent = 'Could not copy; select the address above'; }
-      );
-    });
-  });
 
   // 3. Blog post share and code block copy buttons
   function setupBlogInteractions() {
@@ -179,10 +140,11 @@
 
   // 5. Command palette trigger button
   function setupCommandPaletteTrigger() {
-    var trigger = document.getElementById('cmd-k-trigger');
-    if (!trigger || trigger.dataset.bound) return;
-    trigger.dataset.bound = 'true';
-    trigger.addEventListener('click', requestCommandPalette);
+    document.querySelectorAll('[data-search]').forEach(function (trigger) {
+      if (trigger.dataset.bound) return;
+      trigger.dataset.bound = 'true';
+      trigger.addEventListener('click', requestCommandPalette);
+    });
   }
 
   // The palette island hydrates on idle; a click before that is remembered and
@@ -205,10 +167,6 @@
   }
 
   function init() {
-    applyTheme();
-    setupThemeToggle();
-    var themeToggle = document.getElementById('theme-toggle');
-    if (themeToggle) themeToggle.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
     setupShortcutHint();
     setupBlogInteractions();
     setupReadingProgressAndToc();

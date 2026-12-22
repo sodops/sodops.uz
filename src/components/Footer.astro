@@ -1,24 +1,15 @@
 ---
-import { strings } from '../lib/strings';
-import { getSiteCopy } from '../lib/site-content';
+import { getSiteCopy, type SiteCopyKey } from '../lib/site-content';
 
-interface Props {
-  /** Follows the dawn scene, so it keeps day colours in the night theme too. */
-  morning?: boolean;
-}
-const { morning = false } = Astro.props;
+const pages: [string, SiteCopyKey][] = [['/projects', 'nav.projects'], ['/blog', 'nav.blog'], ['/uses', 'nav.uses'], ['/now', 'nav.now']];
 ---
 
-<footer id="contact" class:list={[morning && 'day morning']}><div class="wrap"><div class:list={['py-14 sm:py-20', !morning && 'border-t border-line']}>
-  <p class="section-title">
-    Write to me at <a id="contact-email" class="link" href={`mailto:${strings.site.email}`}>{strings.site.email}</a>
-  </p>
-  <button type="button" class="btn mt-6" data-copy-email hidden>Copy the address</button>
-  <div class="meta mt-8 flex flex-wrap items-center gap-x-8 gap-y-1">
-    <a class="link inline-flex min-h-11 items-center" href={strings.site.github} target="_blank" rel="noopener noreferrer">GitHub</a>
-    <a class="link inline-flex min-h-11 items-center" href="/feed.xml">{strings.nav.rss}</a>
-    <span class="sm:ml-auto">
-      &copy; {new Date().getUTCFullYear()} Sodiq, <span data-edit-key="footer.license">{getSiteCopy(Astro.locals, 'footer.license')}</span>
-    </span>
-  </div>
-</div></div></footer>
+<footer class="foot">
+  <span>&copy; {new Date().getUTCFullYear()} Sodiq, <span data-edit-key="footer.license">{getSiteCopy(Astro.locals, 'footer.license')}</span></span>
+  <nav aria-label="More pages">
+    {pages.map(([href, key]) => <a href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined} data-edit-key={key}>{getSiteCopy(Astro.locals, key)}</a>)}
+    <a href="/feed.xml">RSS</a>
+    <a href="https://github.com/sodops/sodops.uz">Source of this site</a>
+    <button type="button" data-search>Search</button>
+  </nav>
+</footer>

@@ -1,68 +1,20 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ProjectProof from '../../components/ProjectProof.astro';
-import { OPEN_SOURCE_PROJECTS, projectPath, repoUrl } from '../../lib/open-source-projects';
-import { getProjectsWithStatus, type ProjectWithStatus } from '../../lib/db';
-import { env } from 'cloudflare:workers';
+import OwnUptime from '../../components/OwnUptime.astro';
+import { OPEN_SOURCE_PROJECTS, projectPath } from '../../lib/open-source-projects';
 
 export const prerender = false;
 
-const at = OPEN_SOURCE_PROJECTS.findIndex((p) => projectPath(p) === `/projects/${Astro.params.slug}`);
-const project = OPEN_SOURCE_PROJECTS[at];
-if (!project?.study) return Astro.rewrite('/404');
-const { study } = project;
-const next = OPEN_SOURCE_PROJECTS[(at + 1) % OPEN_SOURCE_PROJECTS.length];
+const pages = import.meta.glob<string>('../../work/projects/*.html', { query: '?raw', import: 'default', eager: true });
+const project = OPEN_SOURCE_PROJECTS.find((p) => projectPath(p) === Astro.url.pathname.replace(/\/$/, ''));
+if (!project) return Astro.rewrite('/404');
+const [before, after] = pages[`../../work${projectPath(project)}.html`].split('<!--uptime-->');
+const lab = project.repo === 'AI-Home';
 Astro.cache.set({ maxAge: 60, swr: 300, tags: ['projects'] });
-
-let monitored: ProjectWithStatus[] = [];
-if (project.repo === 'sodops.uz' && env?.DB) {
-  try {
-    monitored = (await getProjectsWithStatus(env.DB)).filter((p) => p.current_status !== 'paused' && p.has_history);
-  } catch (err) {
-    console.warn('[Project Page] D1 query failed, showing the page without live data:', err);
-  }
-}
 ---
 
-<BaseLayout title={project.name} description={project.short}>
-  <article class="wrap pb-20 sm:pb-28">
-    <header class="page-head">
-      <a class="link link-row meta justify-self-start" href="/projects">All projects</a>
-      <h1 class="page-title">{project.name}</h1>
-      <p>{project.short}</p>
-      <div class="actions">
-        {project.app && <a class="btn btn--primary" href={project.app}>Open the app</a>}
-        <a class:list={['btn', !project.app && 'btn--primary']} href={repoUrl(project)}>Code on GitHub</a>
-        <span class="meta">{project.tags.join(', ')}</span>
-      </div>
-    </header>
-
-    <div class="study">
-      <section class="split" aria-labelledby="problem-h">
-        <h2 id="problem-h" class="section-title">The problem</h2>
-        <p class="max-w-xl text-xl leading-relaxed">{study.problem}</p>
-      </section>
-
-      <section aria-label={`${project.name}, shown`} class="grid grid-cols-[minmax(0,1fr)] gap-14">
-        <ProjectProof repo={project.repo} monitored={monitored} />
-      </section>
-
-      <section class="split" aria-labelledby="how-h">
-        <h2 id="how-h" class="section-title">How it works</h2>
-        <dl class="steps">
-          {study.steps.map((s) => <div><dt>{s.title}</dt><dd>{s.body}</dd></div>)}
-        </dl>
-      </section>
-
-      <section class="split" aria-labelledby="limit-h">
-        <h2 id="limit-h" class="section-title">What it does not do</h2>
-        <p class="max-w-xl text-lg">{study.limit}</p>
-      </section>
-
-      <nav class="row split items-center" aria-label="Next project">
-        <span class="text-muted">Next project</span>
-        <a href={projectPath(next)}><span class="cut inline-block" data-name={next.name}><span>{next.name}</span></span></a>
-      </nav>
-    </div>
+<BaseLayout title={project.name} description={project.short} bodyClass={lab ? 'is-study' : undefined} monitor={lab}>
+  <article class="study">
+    {after === undefined ? <Fragment set:html={before} /> : <Fragment><Fragment set:html={before} /><OwnUptime small /><Fragment set:html={after} /></Fragment>}
   </article>
 </BaseLayout>

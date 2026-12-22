@@ -1,71 +1,22 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Footer from '../components/Footer.astro';
+import OwnUptime from '../components/OwnUptime.astro';
 import { strings } from '../lib/strings';
 import { getSiteCopy } from '../lib/site-content';
-
-import { getCollection } from 'astro:content';
+import heroMonitor from '../work/home/hero-monitor.html?raw';
+import aiHome from '../work/home/ai-home.html?raw';
+import sodops from '../work/home/sodops.html?raw';
+import wallctl from '../work/home/wallctl.html?raw';
+import more from '../work/home/more.html?raw';
+import services from '../work/home/services.html?raw';
 
 // Required: On-demand rendering with Cloudflare edge caching
 export const prerender = false;
+Astro.cache.set({ maxAge: 60, swr: 300, tags: ['home', 'projects'] });
 
-// Use Astro route cache (cacheCloudflare provider) instead of raw Cache-Control.
-// Allows Phase 3 admin to call Astro.cache.invalidate({ tags: ['blog', 'home'] })
-// for instant CDN purge on post save. routeRules in astro.config.mjs seeds the
-// defaults; this call adds the home-specific tag and can override maxAge per request.
-Astro.cache.set({ maxAge: 60, swr: 300, tags: ['home', 'blog', 'projects'] });
-
-import { getPublishedPosts, getProjectsWithStatus, type ProjectWithStatus } from '../lib/db';
-import Scene from '../components/Scene.astro';
-import ProjectProof from '../components/ProjectProof.astro';
-import { OPEN_SOURCE_PROJECTS, projectPath, repoUrl } from '../lib/open-source-projects';
-import { aggregateMonitoringStatus } from '../lib/monitoring-state';
-import dawn1 from '../assets/scene/dawn-1.webp';
-import dawn2 from '../assets/scene/dawn-2.webp';
-import dawn3 from '../assets/scene/dawn-3.webp';
-
-import { env } from 'cloudflare:workers';
-
-// Load latest 3 published posts from D1 database (fallback to collection)
-let recentPosts: Array<{
-  slug: string;
-  title: string;
-  published_at: Date;
-  excerpt: string;
-}> = [];
-
-if (env?.DB) {
-  try {
-    const d1Posts = await getPublishedPosts(env.DB);
-    if (d1Posts.length > 0) {
-      recentPosts = d1Posts.slice(0, 3).map((p) => ({
-        slug: p.slug,
-        title: p.title,
-        published_at: new Date(p.published_at || p.created_at),
-        excerpt: p.excerpt,
-      }));
-    }
-  } catch (err) {
-    console.warn('[Home Page] D1 query failed, using static collection fallback:', err);
-  }
-}
-
-if (recentPosts.length === 0) {
-  const allPosts = await getCollection('posts', ({ data }) => !data.draft);
-  recentPosts = allPosts
-    .sort((a, b) => b.data.published_at.getTime() - a.data.published_at.getTime())
-    .slice(0, 3)
-    .map((p) => ({
-      slug: p.data.slug,
-      title: p.data.title,
-      published_at: p.data.published_at,
-      excerpt: p.data.excerpt,
-    }));
-}
-
-const dateFormat = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
-function formatDate(date: Date): string {
-  return dateFormat.format(date);
-}
+const [sodopsTop, sodopsRest] = sodops.split('<!--uptime-->');
+const [servicesTop, servicesRest] = services.split('<!--footer-->');
 
 const personJsonLd = {
   '@context': 'https://schema.org',
@@ -80,113 +31,26 @@ const personJsonLd = {
     addressCountry: 'Uzbekistan',
   },
 };
-
-// Live monitoring data for the lit window and the 30-day lines (same source as /projects).
-let monitored: ProjectWithStatus[] = [];
-if (env?.DB) {
-  try {
-    monitored = await getProjectsWithStatus(env.DB);
-  } catch (err) {
-    console.warn('[Home Page] D1 getProjectsWithStatus failed, using fallback:', err);
-  }
-}
-const live = monitored.filter((p) => p.current_status !== 'paused' && p.has_history);
-const overall = aggregateMonitoringStatus(live.map((p) => p.current_status));
-const light = {
-  up: 'The light is on: every site I watch is up.',
-  degraded: 'The light is on, but something is slow or failing.',
-  down: 'The light is out: a site I watch is down.',
-  unknown: 'The light is out: no recent checks.',
-}[overall];
-
-const featured = OPEN_SOURCE_PROJECTS.slice(0, 3);
-const more = OPEN_SOURCE_PROJECTS.slice(3);
-const skills = [
-  { title: 'Watch servers', body: 'Metrics, logs and alerts with Prometheus, Grafana and Loki, down to the likely cause.', repos: ['AI-Home', 'sodops.uz'] },
-  { title: 'Ship changes safely', body: 'Docker Compose stacks, Cloudflare Workers, and pipelines that test before they release.', repos: ['sodops.uz', 'nm2vbot'] },
-  { title: 'Automate Linux', body: 'Bash tools, systemd services, and a whole desktop kept as code.', repos: ['wallctl', 'wpe', 'nix-flake-gnome'] },
-];
-const find = (repo: string) => OPEN_SOURCE_PROJECTS.find((p) => p.repo === repo)!;
 ---
 
-<BaseLayout title={strings.site.title} scene morning>
+<BaseLayout title={strings.site.title} home monitor>
   <script type="application/ld+json" set:html={JSON.stringify(personJsonLd).replace(/</g, '\\u003c')} />
 
-  <Scene lit={overall === 'up' || overall === 'degraded'}>
-    <h1 data-edit-key="home.headline">{getSiteCopy(Astro.locals, 'home.headline')}</h1>
-    <p data-edit-key="home.about">{getSiteCopy(Astro.locals, 'home.about')}</p>
-    <p class="actions">
-      <a class="btn btn--primary" href="#work">See my work</a>
-      <a class="link link-row" href={`mailto:${strings.site.email}`}>{strings.site.email}</a>
-    </p>
-    <a slot="foot" class="link" href="/projects#status-h">{light}</a>
-  </Scene>
-
-  <section id="work" class="wrap pt-16 sm:pt-24" aria-labelledby="work-h">
-    <h2 id="work-h" class="page-title mb-10 sm:mb-14">Selected work</h2>
-    {featured.map((p) => (
-      <article class="feature">
-        <div class="feature__say">
-          <h3><a href={projectPath(p)}><span class="cut inline-block" data-name={p.name}><span>{p.name}</span></span></a></h3>
-          <p class="text-xl leading-snug">{p.short}</p>
-          <p class="text-muted">{p.study!.problem}</p>
-          <p class="meta">{p.tags.join(', ')}</p>
-          <div class="actions">
-            <a class="btn" href={projectPath(p)} aria-label={`How it works: ${p.name}`}>How it works</a>
-            <a class="link link-row" href={repoUrl(p)} aria-label={`Code on GitHub: ${p.name}`}>Code on GitHub</a>
-          </div>
-        </div>
-        <div><ProjectProof repo={p.repo} monitored={live} brief /></div>
-      </article>
-    ))}
-  </section>
-
-  <section class="wrap pt-10 sm:pt-16" aria-labelledby="more-h">
-    <h2 id="more-h" class="section-title mb-8">More projects</h2>
-    <ul>
-      {more.map((p) => (
-        <li class="row split items-baseline">
-          <h3 class="section-title"><a href={projectPath(p)} class="hover:underline decoration-1 underline-offset-[0.2em]">{p.name}</a></h3>
-          <div>
-            <p>{p.short}</p>
-            <p class="meta mt-1">{p.tags.join(', ')}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <section class="wrap pt-20 sm:pt-28" aria-labelledby="skills-h">
-    <h2 id="skills-h" class="section-title mb-8">What I can do for you</h2>
-    {skills.map((s) => (
-      <div class="row split">
-        <h3 class="section-title">{s.title}</h3>
-        <div class="max-w-xl">
-          <p class="text-lg">{s.body}</p>
-          <p class="meta mt-2">Shown in {s.repos.map(find).map((p, i) => <>{i > 0 && ', '}<a class="link" href={projectPath(p)}>{p.name}</a></>)}</p>
-        </div>
+  <section class="ws is-hero" id="home" aria-label="Home" data-title="Home">
+    <div class="strip"><div class="track">
+      <div class="col col-text" data-name="Sodiq" style="--p:0.42">
+        <h1 data-edit-key="home.headline">{getSiteCopy(Astro.locals, 'home.headline')}</h1>
+        <p class="lead" data-edit-key="home.about">{getSiteCopy(Astro.locals, 'home.about')}</p>
+        <p class="acts"><a class="btn is-main" href="#ai-home" data-overview>See the work</a><a class="btn" href={`mailto:${strings.site.email}`}>{strings.site.email}</a></p>
+        <p class="aside"><a href="#services">Need something fixed or built?</a></p>
+        <p class="aside keys only-wide"><kbd>O</kbd> zooms out to every window, the way niri does.</p>
       </div>
-    ))}
+      <Fragment set:html={heroMonitor} />
+    </div></div>
   </section>
-
-  <section class="wrap py-20 sm:py-28" aria-labelledby="writing-h">
-    <h2 id="writing-h" class="section-title mb-8">Writing</h2>
-    {
-      recentPosts.map((post) => (
-        <article class="row split">
-          <div>
-            <h3 class="section-title"><a href={`/blog/${post.slug}`} class="hover:underline decoration-1 underline-offset-[0.2em]">{post.title}</a></h3>
-            <time class="meta mt-2 block" datetime={post.published_at.toISOString()}>{formatDate(post.published_at)}</time>
-          </div>
-          <p class="max-w-xl text-muted">{post.excerpt}</p>
-        </article>
-      ))
-    }
-  </section>
-
-  <div class="dawn day" aria-hidden="true">
-    <div class="dawn__land">
-      {[dawn1, dawn2, dawn3].map((img, i) => <img class={`dawn__${i + 1}`} src={img.src} alt="" width="2400" height="1200" loading="lazy" />)}
-    </div>
-  </div>
+  <Fragment set:html={aiHome} />
+  <Fragment set:html={sodopsTop} /><OwnUptime /><Fragment set:html={sodopsRest} />
+  <Fragment set:html={wallctl} />
+  <Fragment set:html={more} />
+  <Fragment set:html={servicesTop} /><Footer /><Fragment set:html={servicesRest} />
 </BaseLayout>

@@ -141,6 +141,7 @@ const schemaOrgArticle = {
 <BaseLayout
   title={postTitle}
   description={postExcerpt}
+  bodyClass="is-study is-project is-post"
   article={{
     publishedTime: postPublishedAt.toISOString(),
     tags: postTags,
@@ -149,7 +150,7 @@ const schemaOrgArticle = {
   <!-- Reading Progress Bar -->
   <div
     id="reading-progress"
-    class="fixed top-0 left-0 h-0.5 w-full origin-left bg-accent z-50 transition-transform duration-75 pointer-events-none"
+    class="fixed top-0 left-0 h-0.5 w-full origin-left bg-(--acc) z-50 transition-transform duration-75 pointer-events-none"
     style="transform: scaleX(0)"
     aria-hidden="true"
   ></div>
@@ -157,24 +158,16 @@ const schemaOrgArticle = {
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" set:html={JSON.stringify(schemaOrgArticle).replace(/</g, '\\u003c')} />
 
-  <article class="wrap pb-20 pt-6 sm:pb-28"><div class="post">
-    <!-- Back Navigation -->
-    <div class="post__back">
-      <a
-        href="/blog"
-        class="inline-flex min-h-11 items-center text-sm text-muted transition-colors hover:text-ink"
-      >
-        {strings.blog.backToBlog}
-      </a>
-    </div>
+  <article class="study">
+    <p class="p-back"><a href="/blog">{strings.blog.backToBlog}</a></p>
 
     <!-- Post Header -->
-    <header class="space-y-5">
-      <h1 class="page-title">
+    <header class="study-head">
+      <h1>
         <span data-post-id={postId || undefined}>{postTitle}</span>
       </h1>
 
-      <div class="meta flex flex-wrap items-center gap-2 sm:gap-4">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-4">
         <time datetime={postPublishedAt.toISOString()}>
           {formatDate(postPublishedAt)}
         </time>
@@ -186,7 +179,7 @@ const schemaOrgArticle = {
             postTags.map((tag) => (
               <a
                 href={`/blog?tag=${encodeURIComponent(tag)}`}
-                class="hover:text-accent-ink dark:hover:text-accent transition-colors"
+                class="text-ink"
               >
                 #{tag}
               </a>
@@ -196,12 +189,13 @@ const schemaOrgArticle = {
       </div>
     </header>
 
+    <div class="sheet"><div class="post">
     <!-- Table of Contents (if 2 or more headings exist) -->
     {
       tocHeadings.length >= 2 && (
         <nav
           aria-label="Table of contents"
-          class="post__toc border-y border-line py-5"
+          class="post__toc border-y border-line py-5 min-[1100px]:border-0 min-[1100px]:py-0"
         >
           <div class="mb-2 font-semibold">
             {strings.blog.tableOfContents}
@@ -260,7 +254,7 @@ const schemaOrgArticle = {
 
       <a
         href={`mailto:${strings.site.email}?subject=${encodeURIComponent(`Feedback on ${postTitle}`)}`}
-        class="hover:text-accent-ink dark:hover:text-accent transition-colors"
+        class="text-ink"
       >
         Send feedback by email
       </a>
@@ -305,5 +299,5 @@ const schemaOrgArticle = {
         )
       }
     </nav>
-  </div></article>
+  </div></div></article>
 </BaseLayout>

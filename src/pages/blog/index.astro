@@ -84,12 +84,13 @@ function formatDate(date: Date): string {
   title={selectedTag ? `${getSiteCopy(Astro.locals,'blog.title')} (#${selectedTag})` : getSiteCopy(Astro.locals,'blog.title')}
   description={getSiteCopy(Astro.locals,'blog.description')}
 >
-  <div class="wrap pb-20 sm:pb-28">
-    <header class="page-head">
-      <h1 class="page-title" data-edit-key="blog.title">{getSiteCopy(Astro.locals,'blog.title')}</h1>
-      <p data-edit-key="blog.description">{getSiteCopy(Astro.locals,'blog.description')}</p>
+  <div class="study">
+    <header class="study-head">
+      <h1 data-edit-key="blog.title">{getSiteCopy(Astro.locals,'blog.title')}</h1>
+      <p class="lead" data-edit-key="blog.description">{getSiteCopy(Astro.locals,'blog.description')}</p>
     </header>
 
+    <div class="sheet">
     {
       (sortedPosts.length > 1 || selectedTag) && (
         <nav aria-label="Filter by tag" class="row flex flex-wrap items-center gap-x-6">
@@ -119,7 +120,7 @@ function formatDate(date: Date): string {
         ) : (
           filteredPosts.map((post) => (
             <article class="row split">
-              <h2 class="section-title"><a class="hover:underline decoration-1 underline-offset-[0.2em]" href={`/blog/${post.slug}`}>{post.title}</a></h2>
+              <h2 class="section-title"><a href={`/blog/${post.slug}`}>{post.title}</a></h2>
               <div class="space-y-3">
                 <p class="max-w-xl text-muted">{post.excerpt}</p>
                 <p class="meta">
@@ -131,5 +132,6 @@ function formatDate(date: Date): string {
         )
       }
     </section>
+    </div>
   </div>
 </BaseLayout>

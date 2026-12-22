@@ -1,0 +1,22 @@
+<section class="ws " id="sodops" aria-label="sodops.uz" data-title="sodops.uz" data-line="Measures itself every five minutes and publishes the result, failures included." data-page="/projects/sodops-uz"><div class="strip"><div class="track"><div class="col" data-name="Uptime" style="--p:0.52">
+<article class="win is-status" tabindex="-1" aria-label="sodops.uz status" data-first>
+  <header class="win-bar"><span class="win-title">sodops.uz: status</span></header>
+  <div class="win-body"><div class="status">
+        <!--uptime--><table class="rules"><caption>How one check is judged</caption><tbody>
+          <tr><th scope="row"><i class="dot is-up"></i>Up</th><td>Health address answers 200 with exactly <code>{"ok":true}</code></td></tr>
+          <tr><th scope="row"><i class="dot is-slow"></i>Degraded</th><td>The same answer, but it took 2.5 seconds or more</td></tr>
+          <tr><th scope="row"><i class="dot is-down"></i>Down</th><td>Anything else, a redirect or a timeout included</td></tr></tbody></table></div></div><footer class="win-foot"><span>Read from the public status page</span><a href="/projects#status-h">See it live</a><a href="/projects/sodops-uz">Open project</a></footer>
+</article><span class="grip" aria-hidden="true"></span></div><div class="col col-text" data-name="About" style="--p:0.31">
+      <h2>sodops.uz</h2>
+      <p class="lead">This site checks itself every five minutes and shows the result.</p>
+      <p>It runs on Cloudflare Workers with a D1 database. A scheduled job requests the site, stores the status and the time it took, and publishes failures too.</p>
+      <p>A release goes out only after the linter, the unit tests, the type check and a real browser agree. Then the live site is checked again.</p>
+      <p class="acts"><a class="btn is-main" href="/projects/sodops-uz">How it works</a><a class="btn" href="https://github.com/sodops/sodops.uz">Code</a></p></div><div class="col is-extra" data-name="status.ts" style="--p:0.46">
+<article class="win is-code" tabindex="-1" aria-label="Code: status.ts" style="--grow:0">
+  <header class="win-bar"><span class="win-title">src/lib/status.ts</span></header>
+  <div class="win-body"><pre class="code" tabindex="0" aria-label="src/lib/status.ts, lines 88 to 99"><code><span class="ln" data-n="88"><span class="t-k">export</span> <span class="t-k">function</span> evaluateEndpointStatus(</span><span class="ln" data-n="89">  statusCode: <span class="t-k">number</span>,</span><span class="ln" data-n="90">  latencyMs: <span class="t-k">number</span></span><span class="ln" data-n="91">): <span class="t-s">'up'</span> | <span class="t-s">'down'</span> | <span class="t-s">'degraded'</span> {</span><span class="ln" data-n="92">  <span class="t-k">if</span> (statusCode &gt;= <span class="t-n">200</span> &amp;&amp; statusCode &lt; <span class="t-n">300</span>) {</span><span class="ln" data-n="93">    <span class="t-k">return</span> latencyMs &gt;= <span class="t-n">2500</span> ? <span class="t-s">'degraded'</span> : <span class="t-s">'up'</span>;</span><span class="ln" data-n="94">  }</span><span class="ln" data-n="95">  <span class="t-k">if</span> (statusCode === <span class="t-n">429</span>) {</span><span class="ln" data-n="96">    <span class="t-k">return</span> <span class="t-s">'degraded'</span>;</span><span class="ln" data-n="97">  }</span><span class="ln" data-n="98">  <span class="t-k">return</span> <span class="t-s">'down'</span>;</span><span class="ln" data-n="99">}</span></code></pre></div><footer class="win-foot"><span>The rule in the table, as it runs</span><a href="https://github.com/sodops/sodops.uz/blob/main/src/lib/status.ts#L88-L99">Open on GitHub</a></footer>
+</article>
+<article class="win is-notes" tabindex="-1" aria-label="Release steps">
+  <header class="win-bar"><span class="win-title">release</span></header>
+  <div class="win-body"><ol class="notes is-steps" tabindex="0"><li>Lint, unit tests, type check, build</li><li>The whole site in a real browser</li><li>Deploy to Cloudflare Workers</li><li>Check the live site</li></ol></div><footer class="win-foot"><span>If one step fails, the old version stays up</span><a href="https://github.com/sodops/sodops.uz/blob/main/.github/workflows/ci.yml">ci.yml</a></footer>
+</article><span class="grip" aria-hidden="true"></span></div></div></div></section>

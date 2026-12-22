@@ -1,0 +1,22 @@
+<section class="ws " id="ai-home" aria-label="AI HOME" data-title="AI HOME" data-line="Watches a server and sends a Telegram message when something is off." data-page="/projects/ai-home"><div class="strip"><div class="track"><div class="col col-text" data-name="About" style="--p:0.3">
+      <h2>AI HOME</h2>
+      <p class="lead">Server monitoring that learns what normal looks like, then flags what is not.</p>
+      <p>A limit such as "CPU over 90%" misses a server acting strangely at 40%, and keeps firing on one that is always busy. AI HOME keeps a moving average for each signal and scores how far a reading sits from it.</p>
+      <p>Prometheus, Loki, Grafana and Alertmanager run from one Docker Compose file. The scoring is a small Python service on the host.</p>
+      <p class="acts"><a class="btn is-main" href="/projects/ai-home">How it works</a><a class="btn" href="https://github.com/sodops/AI-Home">Code</a></p></div><div class="col" data-name="Dashboard" style="--p:0.57">
+<article class="win is-shot" tabindex="-1" aria-label="AI HOME dashboard" data-first style="--grow:0">
+  <header class="win-bar"><span class="win-title">ai-home: dashboard</span></header>
+  <div class="win-body"><img src="/img/ai-home.webp" width="1600" height="942" alt="The AI HOME dashboard during a load test: severity WARNING, score 2.74, probable cause CPU saturation spike, with trend charts for CPU and memory" loading="lazy"></div><footer class="win-foot"><span>The real dashboard with test data from a load test. Its interface is in Uzbek.</span><a href="/projects/ai-home">Open project</a></footer>
+</article>
+<article class="win is-alert" tabindex="-1" aria-label="Telegram alert">
+  <header class="win-bar"><span class="win-title">telegram: last alert</span></header>
+  <div class="win-body"><div class="tg-msg" tabindex="0" data-alert-copy><b>AI Anomaly</b><span>The message appears after the first alert of the live window above.</span></div></div><footer class="win-foot"><span>The text AI HOME sends, filled from the simulated server in the first workspace</span></footer>
+</article><span class="grip" aria-hidden="true"></span></div><div class="col is-extra" data-name="local_ai_model.py" style="--p:0.49">
+<article class="win is-code" tabindex="-1" aria-label="Code: local_ai_model.py" style="--grow:0">
+  <header class="win-bar"><span class="win-title">host-monitor/local_ai_model.py</span></header>
+  <div class="win-body"><pre class="code" tabindex="0" aria-label="host-monitor/local_ai_model.py, lines 33 to 44"><code><span class="ln" data-n="33"><span class="t-k">if</span> prev_mean is <span class="t-k">None</span>:</span><span class="ln" data-n="34">    mean = value</span><span class="ln" data-n="35">    var = self.min_std * self.min_std</span><span class="ln" data-n="36"><span class="t-k">else</span>:</span><span class="ln" data-n="37">    mean = (self.alpha * value) + ((<span class="t-n">1.0</span> - self.alpha) * prev_mean)</span><span class="ln" data-n="38">    delta = value - mean</span><span class="ln" data-n="39">    <span class="t-k">if</span> prev_var is <span class="t-k">None</span>:</span><span class="ln" data-n="40">        prev_var = self.min_std * self.min_std</span><span class="ln" data-n="41">    var = (self.alpha * (delta * delta)) + ((<span class="t-n">1.0</span> - self.alpha) * prev_var)</span><span class="ln" data-n="42"> </span><span class="ln" data-n="43">entry[<span class="t-s">&quot;mean&quot;</span>] = mean</span><span class="ln" data-n="44">entry[<span class="t-s">&quot;var&quot;</span>] = max(var, self.min_std * self.min_std)</span></code></pre></div><footer class="win-foot"><span>How one signal learns its normal</span><a href="https://github.com/sodops/AI-Home/blob/main/host-monitor/local_ai_model.py#L33-L44">Open on GitHub</a></footer>
+</article>
+<article class="win is-notes" tabindex="-1" aria-label="What AI HOME does not do">
+  <header class="win-bar"><span class="win-title">limits</span></header>
+  <div class="win-body"><ul class="notes" tabindex="0"><li><b>It gets used to things.</b> A problem that lasts long enough slowly becomes normal, so plain Prometheus rules stay next to it.</li><li><b>It watches the server it runs on.</b> If that server is off, nothing on it can send a message.</li><li><b>It does not nag.</b> After a message it stays silent for four minutes.</li></ul></div>
+</article><span class="grip" aria-hidden="true"></span></div></div></div></section>

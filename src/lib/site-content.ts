@@ -1,7 +1,7 @@
 /** Text-only, allowlisted CMS slots. All markup/layout stays in source control. */
 export const SITE_COPY = {
-  "home.headline": "I run servers and build tools for Linux.",
-  "home.about": "DevOps developer and AI student in Tashkent. I work with Docker, Linux, Prometheus and Cloudflare.",
+  "home.headline": "I run servers and build Linux tools.",
+  "home.about": "I'm Sodiq, a DevOps developer and AI student in Tashkent. I set up monitoring, automate releases and write the small programs that are missing.",
   "blog.title": "Writing",
   "blog.description": "Notes on DevOps, infrastructure, edge architecture, and AI.",
   "projects.title": "Projects",
@@ -18,7 +18,7 @@ export const SITE_COPY = {
   "now.learning.link": "Read the writing",
   "now.location.title": "Location",
   "now.location.body": "Based in Tashkent, Uzbekistan.",
-  "nav.blog": "Blog",
+  "nav.blog": "Writing",
   "nav.projects": "Projects",
   "nav.uses": "Uses",
   "nav.now": "Now",

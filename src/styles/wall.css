@@ -1,0 +1,31 @@
+/* ---------- a wallpaper is a theme ---------- */
+:root, [data-wall='moire'] {
+  --ground: #0c2a30; --wall-1: #14444c; --wall-2: #2f8088; --wall-3: #d9b43a;
+  --win: #0a1d21; --raise: #12292e; --line: #26444a; --ink: #edf2ea; --dim: #a6bcba;
+  --acc: #ffd23d; --on-acc: #1a1600; --link: #ffd23d;
+  --ok: #6fd6a4; --warn: #ffad42; --crit: #ff6f5e; --str: #a9dfc4; --num: #ffb98a;
+  color-scheme: dark;
+}
+[data-wall='strands'] {
+  --ground: #3d1217; --wall-1: #6a2229; --wall-2: #b3473f; --wall-3: #f0a07e;
+  --win: #1f0d10; --raise: #2e1519; --line: #51292e; --ink: #f8ece7; --dim: #d2aea8;
+  --acc: #ffb3a3; --on-acc: #2b0a0c; --link: #ffb3a3;
+  --ok: #8fd4a8; --warn: #ffc15c; --crit: #ff7a7a; --str: #f0cf9c; --num: #f7a8c0;
+}
+[data-wall='raster'] {
+  --ground: #cfd6d8; --wall-1: #9db0b9; --wall-2: #4a72d8; --wall-3: #0a3ccf;
+  --win: #f6f7f5; --raise: #e7ebea; --line: #c3ccce; --ink: #12191b; --dim: #414f55;
+  --acc: #0a3ccf; --on-acc: #ffffff; --link: #0a3ccf;
+  --ok: #0c7a4b; --warn: #a65a00; --crit: #c4281c; --str: #0c6b46; --num: #a13a10;
+  color-scheme: light;
+}
+[data-wall='tiles'] {
+  --ground: #2f3438; --wall-1: #434b52; --wall-2: #6f7d87; --wall-3: #74d7ff;
+  --win: #17191b; --raise: #242729; --line: #3e4347; --ink: #f1f1ee; --dim: #b3b8bb;
+  --acc: #74d7ff; --on-acc: #03202c; --link: #74d7ff;
+  --ok: #7fd6a0; --warn: #ffbd59; --crit: #ff7b6b; --str: #b9e08f; --num: #ffc48a;
+}
+
+.wall { position: fixed; inset: 0; width: 100%; height: 100%; height: 100lvh; z-index: -1; }
+/* On a phone all text lies on the wallpaper, so the form steps back. */
+@media (max-width: 899.98px) { .wall { opacity: .2; } [data-wall='raster'] .wall, [data-wall='tiles'] .wall { opacity: .13; } }

@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { strings } from '../lib/strings';
 import { getSiteCopy, type SiteCopyKey } from '../lib/site-content';
 
 export const prerender = false;
@@ -21,11 +20,12 @@ const categories = (['cloud','dev','infra'] as const).map((id) => ({
 ---
 
 <BaseLayout title={copy('uses.title')} description={copy('uses.description')}>
-  <div class="wrap pb-20 sm:pb-28">
-    <header class="page-head">
-      <h1 class="page-title" data-edit-key="uses.title">{copy('uses.title')}</h1>
-      <p data-edit-key="uses.description">{copy('uses.description')}</p>
+  <div class="study">
+    <header class="study-head">
+      <h1 data-edit-key="uses.title">{copy('uses.title')}</h1>
+      <p class="lead" data-edit-key="uses.description">{copy('uses.description')}</p>
     </header>
+    <div class="sheet">
     {categories.map((category) => (
       <section class="row grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-12">
         <h2 class="section-title" data-edit-key={`uses.${category.id}.title`}>{category.title}</h2>
@@ -39,5 +39,6 @@ const categories = (['cloud','dev','infra'] as const).map((id) => ({
         </dl>
       </section>
     ))}
+    </div>
   </div>
 </BaseLayout>

@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- the split moon from the home page -->
-  <rect width="32" height="32" fill="#0f1c30" />
-  <path d="M4.4 19.6A11.5 11.5 0 0 1 25.8 11z" fill="#e6eef8" />
-  <path d="M6.2 21 27.6 12.4A11.5 11.5 0 0 1 6.2 21z" fill="#b9d2f0" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0a1e22"/><rect x="5" y="7" width="9" height="18" rx="2" fill="#ffd23d"/><rect x="17" y="7" width="10" height="8" rx="2" fill="#edf2ea"/><rect x="17" y="18" width="10" height="7" rx="2" fill="#4d8a92"/></svg>

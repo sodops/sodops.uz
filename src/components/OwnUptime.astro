@@ -1,0 +1,50 @@
+---
+// The last 30 days of this site, read from D1: large in its home page window, small on its project page.
+import { env } from 'cloudflare:workers';
+import { getProjectsWithStatus, type ProjectWithStatus } from '../lib/db';
+import { uptimeChart, formatDay } from '../lib/uptime-chart';
+import UptimeBars from './UptimeBars.astro';
+
+interface Props {
+  small?: boolean;
+}
+const { small = false } = Astro.props;
+
+let site: ProjectWithStatus | undefined;
+if (env?.DB) {
+  try {
+    site = (await getProjectsWithStatus(env.DB)).find((p) => p.has_history && p.current_status !== 'paused' && new URL(p.url).hostname === 'sodops.uz');
+  } catch (err) {
+    console.warn('[Own uptime] D1 query failed, showing the page without live data:', err);
+  }
+}
+const chart = site && uptimeChart(site.uptime_history_30d);
+const from = chart && formatDay(chart.bars[0].date);
+const to = chart && formatDay(chart.bars.at(-1)!.date);
+const marked = chart
+  ? [chart.degraded.length && `Orange: degraded on ${chart.degraded.join(', ')}.`, chart.down.length && `Red: down on ${chart.down.join(', ')}.`].filter(Boolean).join(' ')
+  : '';
+---
+
+{!site || !chart ? (
+  <p class={small ? 'note' : 'lead'}>The status database has no recent checks to show. The <a href="/projects#status-h">status page</a> has the details.</p>
+) : small ? (
+  <div class="p-days">
+    <UptimeBars chart={chart} />
+    <p class="note">
+      Average response per day, {from} to {to}{chart.range && `: ${chart.range[0]} to ${chart.range[1]} ms`}. {site.uptime_percentage_30d}% of checks answered. {marked}
+    </p>
+  </div>
+) : (
+  <>
+    <div class="status-top">
+      <p class="big">{site.uptime_percentage_30d}%</p>
+      <p>of checks answered in the last 30 days.<br /><span class="note">Checked every five minutes, {from} to {to}. {marked}</span></p>
+    </div>
+    <div class="plot">
+      <div class="axis" aria-hidden="true"><span>{chart.marks[0]} ms</span><span>{chart.marks[1]}</span><span>0</span></div>
+      <UptimeBars chart={chart} />
+    </div>
+    <p class="plot-foot"><span>{from}</span><span data-day>Average response per day</span><span>{to}</span></p>
+  </>
+)}

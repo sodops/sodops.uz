@@ -4,13 +4,16 @@ import Footer from '../components/Footer.astro';
 import CommandPalette from '../components/CommandPalette';
 import { strings } from '../lib/strings';
 import { env } from 'cloudflare:workers';
+import archivo from '../assets/fonts/archivo-latin-wdth-normal.woff2?url';
 import '../styles/global.css';
 
 interface Props {
-  /** The page opens on the full-screen scene; the header lies over it. */
-  scene?: boolean;
-  /** The page ends in the dawn scene. */
-  morning?: boolean;
+  /** The home page: workspaces and Overview. It places the footer itself, inside the last workspace. */
+  home?: boolean;
+  /** Decides how the title sits on the wallpaper; see pages.css */
+  bodyClass?: string;
+  /** The page shows AI HOME's live score. */
+  monitor?: boolean;
   title?: string;
   description?: string;
   ogImage?: string;
@@ -22,7 +25,8 @@ interface Props {
 }
 
 const {
-  scene = false, morning = false,
+  home = false, monitor = false,
+  bodyClass = 'is-study is-project',
   title = strings.site.title,
   description = strings.site.description,
   ogImage = '/og.png',
@@ -41,11 +45,12 @@ const siteIndexing = (
 ---
 
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" data-wall="moire">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f1c30" />
+    <meta name="theme-color" content="#0a1d21" />
+    <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL} />
     <link
@@ -91,15 +96,21 @@ const siteIndexing = (
     <meta name="twitter:image" content={new URL(ogImage, canonicalURL)} />
 
   </head>
-  <body class:list={[scene && 'is-home']}>
-    <Header />
+  <body class={home ? undefined : bodyClass}>
+    <Header home={home} />
 
     <main id="main-content">
       <slot />
     </main>
 
-    <Footer morning={morning} />
+    {!home && <Footer />}
+    <p class="sr" data-say aria-live="polite"></p>
     <CommandPalette client:idle />
+    {monitor && <script is:inline src="/ws/model.js" defer></script>}
+    <script is:inline src="/ws/wall.js" defer></script>
+    {monitor && <script is:inline src="/ws/monitor.js" defer></script>}
+    <script is:inline src="/ws/tools.js" defer></script>
+    {home && <script is:inline src="/ws/strip.js" defer></script>}
     <script is:inline src="/app.js" defer></script>
   </body>
 </html>

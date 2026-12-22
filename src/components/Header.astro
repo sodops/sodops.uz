@@ -1,38 +1,46 @@
 ---
-import ThemeToggle from './ThemeToggle.astro';
 import { strings } from '../lib/strings';
-import { getSiteCopy, type SiteCopyKey } from '../lib/site-content';
+import { getSiteCopy } from '../lib/site-content';
 
-const paths = ['/projects', '/blog', '/uses', '/now'];
-const currentPath = Astro.url.pathname;
+interface Props {
+  /** On the home page the links move to a workspace instead of loading the page. */
+  home?: boolean;
+}
+const { home = false } = Astro.props;
+const base = home ? '' : '/';
+const walls = ['Moire', 'Raster', 'Strands', 'Tiles'];
+const workspaces = [['ai-home', 'AI HOME'], ['sodops', 'sodops.uz'], ['wallctl', 'wallctl'], ['more', 'More work']];
 ---
 
-<header id="site-header">
-  <nav class="wrap bar" aria-label="Main navigation">
-    <a class="skip-link" href="#main-content">Skip to main content</a>
-    <a class="bar__name" href="/" aria-label="Sodiq, home page">{strings.site.author}</a>
-    <div class="bar__links">
-      {
-        paths.map((href) => {
-          const key = `nav.${href.slice(1)}` as SiteCopyKey;
-          const isActive = currentPath === href || currentPath.startsWith(`${href}/`);
-          return (
-            <a href={href} aria-current={isActive ? 'page' : undefined} data-edit-key={key}>
-              {getSiteCopy(Astro.locals, key)}
-            </a>
-          );
-        })
-      }
-      <a href="#contact">Contact</a>
-    </div>
-    <div class="bar__tools">
-      <button id="cmd-k-trigger" type="button" class="icon-btn" aria-keyshortcuts="Meta+K Control+K" title="Search (Ctrl+K)">
-        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true">
-          <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
-        </svg>
-        <span class="sr-only">Search: open command palette</span>
-      </button>
-      <ThemeToggle />
-    </div>
+<a class="skip" href="#main-content">Skip to main content</a>
+<canvas class="wall" aria-hidden="true"></canvas>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Sodiq, home page">{strings.site.author}</a>
+  <nav aria-label="Main navigation">
+    {workspaces.map(([id, name]) => <a class="only-wide" href={`${base}#${id}`}>{name}</a>)}
+    <a class="only-small" href={home ? '#ai-home' : '/#overview'} data-overview={home || undefined}>All work</a>
+    <a href={`${base}#services`}>Services</a>
+    <a class="only-wide" href="/blog" aria-current={Astro.url.pathname.startsWith('/blog') ? 'page' : undefined} data-edit-key="nav.blog">{getSiteCopy(Astro.locals, 'nav.blog')}</a>
   </nav>
+  <div class="bar-end">
+    <span class="clock only-wide">Tashkent <time data-clock></time></span>
+    <div class="swatches" role="group" aria-label="Wallpaper">
+      {walls.map((name) => (
+        <button type="button" data-run={`auto-start ${name.toLowerCase()}`} aria-pressed={name === 'Moire' ? 'true' : 'false'} title={name} aria-label={`${name} wallpaper`}>
+          <canvas data-thumb={name.toLowerCase()} width="48" height="32" aria-hidden="true"></canvas>
+        </button>
+      ))}
+    </div>
+    <button type="button" class="one-wall" data-run="next" aria-label="Next wallpaper"><canvas data-thumb="next" width="88" height="60" aria-hidden="true"></canvas></button>
+    <button id="cmd-k-trigger" type="button" class="icon-btn only-wide" data-search aria-keyshortcuts="Meta+K Control+K" title="Search (Ctrl+K)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+      </svg>
+      <span class="sr">Search: open command palette</span>
+    </button>
+    {home
+      ? <button type="button" class="bar-btn only-wide" data-overview aria-pressed="false">Overview</button>
+      : <a class="bar-btn only-wide" href="/#overview">Overview</a>}
+    <a class="bar-btn is-main" href={`mailto:${strings.site.email}`}>Email me</a>
+  </div>
 </header>

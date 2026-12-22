@@ -38,7 +38,7 @@ test.describe('Playwright Matrix: Themes & Color Schemes', () => {
       await page.goto('/');
 
       await expect(page.locator('body')).toBeVisible();
-      // night is the default whatever the system prefers
+      // a dark wallpaper is the default whatever the system prefers
       await expect(page.locator('html')).toHaveClass(/dark/);
       await verifyGuards();
     });
