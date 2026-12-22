@@ -98,7 +98,7 @@ Follow these operational steps before opening the site to public traffic:
 
 The following features were intentionally deferred to maintain strict edge CPU budgets, security isolation, and sub-100ms response times:
 
-1. **Dynamic Per-Post OG Images**: Dynamic canvas/SVG generation at request time is deferred to avoid exceeding Free-plan Worker CPU budgets. Static high-resolution brand cards (`/og.png`, `/og.svg`) are currently served.
+1. **Dynamic Per-Post OG Images**: Dynamic canvas/SVG generation at request time is deferred to avoid exceeding Free-plan Worker CPU budgets. Static high-resolution brand card (`/og.png`) is currently served.
 2. **ZIP Bulk Archive Export & Import**: Single-click archive ZIP packaging of all posts and uploaded media from `/admin` is deferred to a future maintenance milestone.
 3. **Third-Party Monitoring Allowlist**: Monitoring targets are strictly restricted to `sodops.uz` and its verified subdomains. Third-party HTTP/TCP endpoints are deferred to avoid edge SSRF concerns.
 4. **Phase 7 3D Visualizations**: Three.js / WebGL canvas interactive components are deferred to preserve the lightweight, zero-bloat, text-first reading experience.

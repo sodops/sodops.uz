@@ -3,7 +3,7 @@ import { strings } from '../lib/strings';
 import { getSiteCopy } from '../lib/site-content';
 ---
 
-<footer class="wrap border-t border-line py-14 sm:py-20" id="contact">
+<footer class="wrap" id="contact"><div class="border-t border-line py-14 sm:py-20">
   <p class="section-title">
     Write to me at <a id="contact-email" class="link" href={`mailto:${strings.site.email}`}>{strings.site.email}</a>
   </p>
@@ -14,4 +14,4 @@ import { getSiteCopy } from '../lib/site-content';
       &copy; {new Date().getUTCFullYear()} Sodiq, <span data-edit-key="footer.license">{getSiteCopy(Astro.locals, 'footer.license')}</span>
     </span>
   </div>
-</footer>
+</div></footer>

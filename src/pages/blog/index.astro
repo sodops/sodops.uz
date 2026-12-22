@@ -91,7 +91,7 @@ function formatDate(date: Date): string {
     </header>
 
     {
-      allTags.length > 0 && (
+      (sortedPosts.length > 1 || selectedTag) && (
         <nav aria-label="Filter by tag" class="row flex flex-wrap items-center gap-x-6">
           <a href="/blog" aria-current={!selectedTag ? 'true' : undefined} class:list={['inline-flex min-h-11 items-center', selectedTag ? 'text-muted hover:text-ink' : 'link']}>
             All posts
@@ -118,7 +118,7 @@ function formatDate(date: Date): string {
           </p>
         ) : (
           filteredPosts.map((post) => (
-            <article class="row grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
+            <article class="row split">
               <h2 class="section-title"><a class="hover:underline decoration-1 underline-offset-[0.2em]" href={`/blog/${post.slug}`}>{post.title}</a></h2>
               <div class="space-y-3">
                 <p class="max-w-xl text-muted">{post.excerpt}</p>

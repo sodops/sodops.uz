@@ -157,9 +157,9 @@ const schemaOrgArticle = {
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" set:html={JSON.stringify(schemaOrgArticle).replace(/</g, '\\u003c')} />
 
-  <article class="wrap pb-20 pt-6 sm:pb-28"><div class="mx-auto max-w-[46rem] space-y-10">
+  <article class="wrap pb-20 pt-6 sm:pb-28"><div class="post">
     <!-- Back Navigation -->
-    <div>
+    <div class="post__back">
       <a
         href="/blog"
         class="inline-flex min-h-11 items-center text-sm text-muted transition-colors hover:text-ink"
@@ -201,7 +201,7 @@ const schemaOrgArticle = {
       tocHeadings.length >= 2 && (
         <nav
           aria-label="Table of contents"
-          class="border-y border-line py-5"
+          class="post__toc border-y border-line py-5"
         >
           <div class="mb-2 font-semibold">
             {strings.blog.tableOfContents}

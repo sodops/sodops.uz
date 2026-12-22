@@ -41,6 +41,8 @@
     draw();
   }
   function step(now) {
+    // about 30 frames a second is enough for snow and halves its cost
+    if (now - last < 30) { frame = requestAnimationFrame(step); return; }
     var dt = Math.min(50, now - last) / 1000;
     last = now;
     flakes.forEach(function (f) {

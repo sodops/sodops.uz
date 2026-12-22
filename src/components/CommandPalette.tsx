@@ -226,11 +226,11 @@ export default function CommandPalette() {
       aria-label="Command Palette"
     >
       <div
-        class="w-full max-w-lg rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 shadow-2xl backdrop-blur-md overflow-hidden text-neutral-900 dark:text-neutral-100 flex flex-col max-h-[75vh]"
+        class="w-full max-w-lg border border-line-strong bg-paper overflow-hidden text-ink flex flex-col max-h-[75vh]"
         onClick={(e: MouseEvent) => e.stopPropagation()}
       >
         {/* Search Input Bar */}
-        <div class="flex items-center gap-3 px-4 py-3.5 border-b border-neutral-200/80 dark:border-neutral-800/80 focus-within:shadow-[inset_0_-2px_0_var(--action)]">
+        <div class="flex items-center gap-3 px-4 py-3.5 border-b border-line focus-within:shadow-[inset_0_-2px_0_var(--action)]">
           <svg
             class="w-4 h-4 text-muted shrink-0"
             fill="none"
@@ -260,7 +260,7 @@ export default function CommandPalette() {
             onInput={(e: Event) => setQuery((e.target as HTMLInputElement).value)}
             onKeyDown={handleInputKeyDown}
             placeholder="Search, e.g. projects…"
-            class="w-full bg-transparent text-sm font-sans placeholder:text-muted outline-none text-neutral-900 dark:text-neutral-100"
+            class="w-full bg-transparent text-lg placeholder:text-muted text-ink"
           />
           {query && (
             <button
@@ -272,9 +272,6 @@ export default function CommandPalette() {
               Clear
             </button>
           )}
-          <span class="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-muted border border-neutral-200 dark:border-neutral-700">
-            ESC
-          </span>
         </div>
 
         {/* Results List */}
@@ -286,11 +283,11 @@ export default function CommandPalette() {
           class="flex-1 overflow-y-auto overscroll-contain p-2 space-y-1"
         >
           {filteredItems.length === 0 && isLoading ? (
-            <div role="status" class="py-10 text-center text-xs font-mono text-muted">
+            <div role="status" class="py-10 text-center text-muted">
               Loading search index…
             </div>
           ) : filteredItems.length === 0 ? (
-            <div role="status" class="py-10 text-center text-xs font-mono text-muted">
+            <div role="status" class="py-10 text-center text-muted">
               No results for “{query}”. Try a page name such as Projects.
             </div>
           ) : (
@@ -300,17 +297,17 @@ export default function CommandPalette() {
               const showGroupHeader = item.type !== prevType;
               const groupLabel =
                 item.type === 'action'
-                  ? 'Quick Actions'
+                  ? 'Actions'
                   : item.type === 'post'
-                    ? 'Articles & Posts'
-                    : 'Navigation & Pages';
+                    ? 'Posts'
+                    : 'Pages';
 
               const isLink = !item.action && Boolean(item.url);
               const OptionTag = (isLink ? 'a' : 'div') as any;
               return (
                 <div key={`${item.type}-${item.title}-${index}`}>
                   {showGroupHeader && (
-                    <div class="px-3 pt-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted font-semibold select-none">
+                    <div class="px-3 pt-2.5 pb-1 meta select-none">
                       {groupLabel}
                     </div>
                   )}
@@ -330,38 +327,27 @@ export default function CommandPalette() {
                         setIsOpen(false);
                       }
                     }}
-                    onMouseEnter={() => setSelectedIndex(index)}
-                    class={`flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer transition-colors text-xs font-sans ${
+                    onMouseMove={() => setSelectedIndex(index)}
+                    class={`flex items-center justify-between px-3 py-2.5 cursor-pointer ${
                       isSelected
-                        ? 'bg-accent-soft text-ink border-l-2 border-accent-strong'
-                        : 'hover:bg-neutral-100 dark:hover:bg-neutral-800/60 text-neutral-700 dark:text-neutral-300'
+                        ? 'bg-accent-soft'
+                        : ''
                     }`}
                   >
                   <div class="flex items-center gap-2.5 truncate">
-                    <span
-                      class={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded shrink-0 ${
-                        item.type === 'action'
-                          ? 'bg-accent-soft text-accent-ink'
-                          : item.type === 'post'
-                            ? 'bg-sunken text-ink-2'
-                            : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
-                      }`}
-                    >
-                      {item.type}
-                    </span>
                     <div class="truncate">
-                      <div class="font-medium truncate text-neutral-900 dark:text-neutral-100">
+                      <div class="font-medium truncate">
                         {item.title}
                       </div>
                       {item.description && (
-                        <div class="text-[11px] text-muted truncate">
+                        <div class="meta truncate">
                           {item.description}
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <div class="flex items-center gap-2 shrink-0 text-[11px] font-mono text-muted">
+                  <div class="flex items-center gap-2 shrink-0 meta">
                     {item.date && <span>{item.date}</span>}
                     {isSelected && <span class="text-accent-ink" aria-hidden="true">&crarr;</span>}
                   </div>
@@ -373,26 +359,26 @@ export default function CommandPalette() {
         </div>
 
         {/* Footer shortcuts helper */}
-        <div class="px-4 py-2 border-t border-neutral-200/80 dark:border-neutral-800/80 bg-neutral-50/50 dark:bg-neutral-900/50 flex items-center justify-between text-[11px] font-mono text-muted">
+        <div class="px-4 py-2 border-t border-line flex pointer-coarse:hidden items-center justify-between meta">
           <div class="flex items-center gap-3">
             <span>
-              <kbd class="px-1 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+              <kbd class="px-1 border border-line text-ink">
                 &uarr;
               </kbd>{' '}
-              <kbd class="px-1 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+              <kbd class="px-1 border border-line text-ink">
                 &darr;
               </kbd>{' '}
               navigate
             </span>
             <span>
-              <kbd class="px-1 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+              <kbd class="px-1 border border-line text-ink">
                 &crarr;
               </kbd>{' '}
               select
             </span>
           </div>
           <span>
-            <kbd class="px-1 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+            <kbd class="px-1 border border-line text-ink">
               ESC
             </kbd>{' '}
             close

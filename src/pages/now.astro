@@ -23,11 +23,11 @@ const parts = [
       <time class="meta" datetime={lastUpdated}>{strings.now.updated}: {lastUpdated}</time>
     </header>
     {parts.map(({ id, href }) => (
-      <section class="row grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-12">
+      <section class="row split">
         <h2 class="section-title" data-edit-key={`now.${id}.title`}>{copy(`now.${id}.title`)}</h2>
         <div class="max-w-2xl space-y-4 text-lg">
           <p data-edit-key={`now.${id}.body`}>{copy(`now.${id}.body`)}</p>
-          {href && <a href={href} class="link" data-edit-key={`now.${id}.link`}>{copy(`now.${id}.link` as SiteCopyKey)}</a>}
+          {href && <a href={href} class="link link-row" data-edit-key={`now.${id}.link`}>{copy(`now.${id}.link` as SiteCopyKey)}</a>}
         </div>
       </section>
     ))}

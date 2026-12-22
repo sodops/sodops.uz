@@ -59,6 +59,9 @@ body { background: var(--bg); color: var(--ink); font: 400 1.0625rem/1.6 var(--f
 .night { color: var(--ink); }
 code, kbd, samp, pre { font-family: var(--font-mono); }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+/* the search box marks focus with the line under it */
+[role='combobox']:focus-visible { outline: none; }
+p, dd { text-wrap: pretty; }
 
 /* Shiki Dual-Theme Dark Mode Support */
 html.dark .astro-code,
@@ -71,6 +74,7 @@ html.dark .astro-code span {
 }
 
 .astro-code {
+  background-color: var(--surface) !important;
   
   padding: 1rem;
   font-size: 0.8125rem;
@@ -79,6 +83,8 @@ html.dark .astro-code span {
   overflow-x: auto;
 }
 
+/* code in the day theme: lighter than --surface, so github-light keeps its contrast */
+html:not(.dark) .astro-code { background-color: #f3f7fb !important; }
 /* two github-light/dark token colours miss 4.5:1 on their own code ground */
 .astro-code span[style*='color:#E36209'] { color: #a04100 !important; }
 .astro-code span[style*='--shiki-dark:#6A737D'] { --shiki-dark: #959da5 !important; }
@@ -201,6 +207,7 @@ html.dark .hljs-meta {
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
 }
+::view-transition { pointer-events: none; }
 ::view-transition-old(root) { animation: none; }
 ::view-transition-new(root) { animation: cut-in 0.42s cubic-bezier(0.6, 0, 0.1, 1) both; mix-blend-mode: normal; }
 @keyframes cut-in {
@@ -274,11 +281,30 @@ body.visual-editor-active [data-edit-key]:hover { outline: 1px dashed #10b981; o
   .display, .prose :is(h2, h3) { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.015em; line-height: 1.12; text-wrap: balance; }
   .page-title { font: 400 clamp(2.5rem, 6vw, 5rem) / 1.04 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
   .section-title { font: 400 clamp(1.7rem, 3vw, 2.5rem) / 1.15 var(--font-display); letter-spacing: -0.015em; }
+  /* the hero's cut, continued on every inner page: a hairline with a fainter light below it */
+  .page-head { position: relative; isolation: isolate; }
+  .page-head::before, .page-head::after { content: ''; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--gut)) 0 48%; }
+  .page-head::before { background: linear-gradient(90deg, transparent 20%, var(--surface)); clip-path: polygon(0 100%, 100% 0, 100% 100%); mask-image: linear-gradient(#000 30%, transparent); }
+  .page-head::after { background: linear-gradient(90deg, transparent, var(--line-strong)); clip-path: polygon(0 calc(100% - 1.5px), 100% 0, 100% 1.5px, 0 100%); }
+  @media (max-width: 700px) { .page-head::before, .page-head::after { display: none; } }
   .page-head { display: grid; gap: 1.1rem; padding-block: clamp(3rem, 9vh, 6.5rem) clamp(2.5rem, 7vh, 5rem); }
   .page-head p { max-width: 38rem; color: var(--muted); font-size: 1.1875rem; line-height: 1.55; }
+  /* one column edge for every two-column row on the site */
+  .split { display: grid; gap: 0.75rem 2rem; }
+  @media (min-width: 701px) { .split { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+  /* post: title on the page's left edge, contents beside the text on wide screens */
+  .post { display: grid; grid-template-columns: minmax(0, 46rem); gap: 2.5rem 4rem; }
+  .post .page-title { font-size: clamp(2.25rem, 4.6vw, 4rem); max-width: 17em; }
+  @media (min-width: 1100px) {
+    .post { grid-template-columns: 15rem minmax(0, 46rem); }
+    .post > * { grid-column: 2; }
+    .post > :is(.post__back, header) { grid-column: 1 / -1; }
+    .post > .post__toc { grid-column: 1; grid-row: 3; align-self: start; position: sticky; top: 2rem; border: 0; padding: 0; }
+  }
   .row { border-top: 1px solid var(--line); padding-block: clamp(1.4rem, 3vh, 2.2rem); }
   .meta { font-size: 0.9375rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em; text-decoration-color: var(--muted); }
+  .link-row { display: inline-flex; min-height: 44px; align-items: center; }
   .link:hover { text-decoration-color: currentColor; }
   .btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding-inline: 1.1rem; border: 1px solid var(--line-strong); cursor: pointer; }
   .btn:hover { border-color: currentColor; }
@@ -288,12 +314,12 @@ body.visual-editor-active [data-edit-key]:hover { outline: 1px dashed #10b981; o
   /* header */
   .bar { display: flex; flex-wrap: wrap; align-items: center; column-gap: 2rem; padding-block: 0.9rem; }
   .bar__name { font-weight: 650; font-size: 1.2rem; margin-right: auto; min-height: 44px; display: inline-flex; align-items: center; }
-  .bar__links { display: flex; gap: clamp(1.1rem, 2.4vw, 2.1rem); }
+  .bar__links { display: flex; flex-wrap: wrap; gap: clamp(1.1rem, 2.4vw, 2.1rem); }
   .bar__links a { min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: 0.4em; text-decoration-thickness: 1px; }
   .bar__links a:is(:hover, [aria-current]) { text-decoration-line: underline; }
   .bar__tools { display: flex; margin-right: -13px; }
   .is-home #site-header { position: absolute; inset: 0 0 auto; z-index: 5; }
-  .skip-link { position: absolute; left: var(--gut); top: -100px; z-index: 60; background: var(--action); color: var(--on-action); padding: 0.6rem 1rem; }
+  .skip-link { position: absolute; left: var(--gut); top: -100vh; z-index: 60; background: var(--action); color: var(--on-action); padding: 0.6rem 1rem; }
   .skip-link:focus { top: 8px; }
   @media (max-width: 700px) {
     .bar__links { order: 3; flex-basis: 100%; }
@@ -315,8 +341,9 @@ body.visual-editor-active [data-edit-key]:hover { outline: 1px dashed #10b981; o
   .scene canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
   .scene__say { width: 100%; padding-block: 11rem clamp(1.6rem, 6vh, 3.6rem); }
   .scene__say h1 { font: 400 clamp(2.5rem, 5.5vw, 5.4rem) / 1.03 var(--font-display); letter-spacing: -0.02em; word-spacing: 0.05em; max-width: 13.5em; text-wrap: balance; }
+  .scene__say { text-shadow: 0 0 0.35em #0f1c30, 0 0 0.12em #0f1c30; }
   .scene__say p { margin-top: 1.1rem; max-width: 36rem; color: #ccd9ea; }
-  .scene__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 2rem; margin-top: 1.1rem; color: #ccd9ea; }
+  .scene__foot { min-height: 1.7rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 2rem; margin-top: 1.1rem; color: #ccd9ea; }
   @media (max-width: 700px) {
     .scene { --p1: 66; --p2: 20; }
     .scene__half--up { transform: translate(calc(var(--slip) * -2.6%), calc(var(--slip) * 1.2%)); }
@@ -324,6 +351,13 @@ body.visual-editor-active [data-edit-key]:hover { outline: 1px dashed #10b981; o
     .scene__moon { width: 56vw; }
     .scene__ridge { bottom: 6%; height: 66%; }
     .scene__ground { height: 66%; background: linear-gradient(transparent, rgb(15 28 48 / 0.72) 34%, rgb(15 28 48 / 0.95) 66%, #0f1c30 86%); }
+  }
+  /* a phone on its side: the words have to fit in 375px of height */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .scene { --p1: 100; --p2: 42; min-height: 100svh; }
+    .scene__say { padding-top: 8rem; }
+    .scene__say p { max-width: 28rem; }
+    .scene__moon { width: 46svh; left: 78%; }
   }
   @media (prefers-reduced-motion: no-preference) {
     html.js .scene__half { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
@@ -337,7 +371,7 @@ body.visual-editor-active [data-edit-key]:hover { outline: 1px dashed #10b981; o
   .works p { color: var(--muted); max-width: 34rem; }
   .works a:hover p { color: var(--ink); }
   .cut { position: relative; justify-self: start; font: 400 clamp(2rem, 4.6vw, 4.2rem) / 1.12 var(--font-display); letter-spacing: -0.02em; }
-  .cut::after { content: attr(data-name) / ''; position: absolute; inset: 0; clip-path: polygon(-5% 73.6%, 105% 33.6%, 105% 115%, -5% 115%); }
+  .cut::after { content: attr(data-name); content: attr(data-name) / ''; position: absolute; inset: 0; clip-path: polygon(-5% 73.6%, 105% 33.6%, 105% 115%, -5% 115%); }
   .cut > span { display: block; clip-path: polygon(-5% -10%, 105% -10%, 105% 34%, -5% 74%); }
   .cut > span, .cut::after { transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.2, 1); }
   a:is(:hover, :focus-visible) > .cut > span { transform: translate(-0.028em, 0.01em); }

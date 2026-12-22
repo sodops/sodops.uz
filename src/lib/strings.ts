@@ -23,21 +23,6 @@ export const strings = {
     toggleTheme: 'Toggle theme',
     rss: 'RSS Feed',
   },
-  home: {
-    greeting: "Hi, I'm Sodiq.",
-    headline: 'I do DevOps in Tashkent.',
-    bioLine1: 'DevOps-oriented developer and AI student based in Tashkent, Uzbekistan.',
-    bioLine2:
-      'I build and automate systems with Docker, Kubernetes (k3s), Prometheus, Grafana, Loki, Cloudflare, and DigitalOcean.',
-    bioLine3:
-      'Passionate about minimal, fast web architecture, edge compute, and reliable observability.',
-    nowTeaser: 'Improving delivery automation, observability, and this site.',
-    nowLinkText: 'See what I am doing now',
-    latestPosts: 'Latest from the blog',
-    allPosts: 'All posts',
-    featuredProjects: 'Featured Projects',
-    allProjects: 'All projects',
-  },
   blog: {
     title: 'Writing',
     description: 'Notes on DevOps, infrastructure, edge architecture, and AI.',

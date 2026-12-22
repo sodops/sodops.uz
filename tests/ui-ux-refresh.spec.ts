@@ -48,4 +48,27 @@ test.describe('UI/UX refresh regressions', () => {
     await expect(page.getByText(/No posts found for #non-existent-tag-ui-qa/i)).toBeVisible();
     await expect(page.getByRole('link', { name: /Clear filter/i })).toBeVisible();
   });
+
+  test('a phone on its side shows the headline on the first screen', async ({ page }) => {
+    await page.setViewportSize({ width: 812, height: 375 });
+    for (const route of ['/', '/no-such-page']) {
+      await page.goto(route);
+      const box = await page.locator('h1').boundingBox();
+      expect(box!.y + box!.height).toBeLessThan(375);
+      const nav = await page.locator('nav[aria-label="Main navigation"]').boundingBox();
+      expect(box!.y).toBeGreaterThanOrEqual(nav!.y + nav!.height);
+    }
+  });
+
+  test('snow holds still on battery until the visitor starts it', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.assign(navigator, { getBattery: async () => Object.assign(new EventTarget(), { charging: false }) });
+    });
+    await page.goto('/');
+    const button = page.locator('[data-snow]');
+    await expect(page.locator('[data-snow-note]')).toContainText('on battery');
+    await expect(button).toHaveText('Let it snow');
+    await button.click();
+    await expect(button).toHaveText('Stop the snow');
+  });
 });

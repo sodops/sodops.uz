@@ -30,25 +30,8 @@
   function setupShortcutHint() {
     var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
     if (!isMac) return;
-    document.querySelectorAll('[data-shortcut]').forEach(function (el) {
-      el.textContent = '\u2318\u00a0K';
-    });
     var trigger = document.getElementById('cmd-k-trigger');
     if (trigger) trigger.setAttribute('title', 'Search (\u2318K)');
-  }
-
-  // 2. Obfuscated email link decoder
-  function setupEmail() {
-    var emailLink = document.getElementById('contact-email');
-    if (!emailLink || emailLink.dataset.bound) return;
-    emailLink.dataset.bound = 'true';
-    var user = emailLink.getAttribute('data-user');
-    var domain = emailLink.getAttribute('data-domain');
-    if (user && domain) {
-      var email = user + '@' + domain;
-      emailLink.setAttribute('href', 'mailto:' + email);
-      emailLink.textContent = email;
-    }
   }
 
   // 3. Blog post share and code block copy buttons
@@ -215,7 +198,6 @@
     var themeToggle = document.getElementById('theme-toggle');
     if (themeToggle) themeToggle.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
     setupShortcutHint();
-    setupEmail();
     setupBlogInteractions();
     setupReadingProgressAndToc();
     setupCommandPaletteTrigger();

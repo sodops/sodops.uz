@@ -32,14 +32,14 @@ export function buildSearchIndex(publishedPosts: any[]): SearchIndexItem[] {
     {
       type: 'page',
       title: 'Projects & Status',
-      description: 'Active projects with real-time edge telemetry',
+      description: 'Projects and their status',
       url: '/projects',
       keywords: 'projects status uptime monitoring minecraft telemetry homelab',
     },
     {
       type: 'page',
       title: 'Uses',
-      description: 'Tools, software, hardware, and dev environment',
+      description: 'The tools behind my projects',
       url: '/uses',
       keywords: 'uses tools setup gear linux k3s neovim hardware software',
     },

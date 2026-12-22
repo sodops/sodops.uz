@@ -87,7 +87,7 @@ if (env?.DB) {
     console.warn('[Home Page] D1 getProjectsWithStatus failed, using fallback:', err);
   }
 }
-const live = monitored.filter((p) => p.current_status !== 'paused');
+const live = monitored.filter((p) => p.current_status !== 'paused' && p.has_history);
 ---
 
 <BaseLayout title={strings.site.title} scene>
@@ -102,14 +102,14 @@ const live = monitored.filter((p) => p.current_status !== 'paused');
   <section class="wrap py-20 sm:py-28" aria-labelledby="projects-h">
     <h2 id="projects-h" class="sr-only">Projects</h2>
     <Works />
-    <p class="border-t border-line pt-6"><a class="link" href="/projects">All projects and their status</a></p>
+    <p class="border-t border-line pt-6"><a class="link link-row" href="/projects">All projects and their status</a></p>
   </section>
 
   <section class="wrap pb-20 sm:pb-28" aria-labelledby="writing-h">
     <h2 id="writing-h" class="section-title mb-8">Writing</h2>
     {
       recentPosts.map((post) => (
-        <article class="row grid gap-2 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:gap-8">
+        <article class="row split">
           <div>
             <h3 class="text-xl font-semibold"><a class="link" href={`/blog/${post.slug}`}>{post.title}</a></h3>
             <time class="meta mt-2 block" datetime={post.published_at.toISOString()}>{formatDate(post.published_at)}</time>
@@ -123,9 +123,9 @@ const live = monitored.filter((p) => p.current_status !== 'paused');
   {
     live.length > 0 && (
       <section class="wrap pb-24 sm:pb-32" aria-labelledby="watch-h">
-        <h2 id="watch-h" class="section-title">This site checks itself every five minutes</h2>
-        <p class="mt-4 mb-10 max-w-xl text-muted">Each line is one of the last 30 days. The longer the line, the slower the answer.</p>
-        <div class="grid gap-x-16 gap-y-12 md:grid-cols-2">
+        <h2 id="watch-h" class="section-title">Checked every five minutes</h2>
+        <p class="mt-4 mb-10 max-w-xl text-muted">Each line is one of the last 30 days. The longer the line, the slower the answer. Amber marks a day with a failed check, red a day when every check failed.</p>
+        <div class="split gap-y-12">
           {live.map((p) => (
             <div>
               <UptimeBars history={p.uptime_history_30d} />

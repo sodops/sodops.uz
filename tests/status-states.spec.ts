@@ -13,24 +13,19 @@ test.describe('Status States & Uptime Visualization QA', () => {
     const banner = page.locator('section').first();
     await expect(banner).toBeVisible();
 
-    // 3. Verify paused project is rendered as "Coming soon" and not with error/down
-    const pausedCard = page.locator('article:has-text("mc.sodops.uz")');
-    if ((await pausedCard.count()) > 0) {
-      await expect(pausedCard).toContainText(/coming soon/i);
-      // Paused must NOT show 0% or error
-      const cardText = await pausedCard.innerText();
-      expect(cardText.includes('0%')).toBe(false);
-      expect(cardText.includes('down')).toBe(false);
+    // Projects come from D1. CI has an empty database, so 3 and 4 only run where projects exist.
+    // 3. A paused project says so and shows no uptime lines
+    for (const paused of await page.locator('article', { hasText: 'It is not being checked' }).all()) {
+      await expect(paused).toContainText(/coming soon/i);
+      await expect(paused.locator('.days')).toHaveCount(0);
     }
 
-    // 4. Verify 30-day bar keyboard focus & tooltips
-    const uptimeBars = page.locator('div[role="img"][aria-label*="checks recorded"], div[role="img"][aria-label*="UP"]');
-    if ((await uptimeBars.count()) > 0) {
-      const firstBar = uptimeBars.first();
-      await firstBar.focus();
-      await expect(firstBar).toBeFocused();
-      const label = await firstBar.getAttribute('aria-label');
-      expect(label).toBeTruthy();
+    // 4. Uptime is one line per day, each with its own figures, and a summary for screen readers
+    for (const days of await page.locator('.days').all()) {
+      await expect(days).toHaveAttribute('role', 'img');
+      await expect(days).toHaveAttribute('aria-label', /Last 30 days.*degraded.*outage/);
+      await expect(days.locator('span')).toHaveCount(30);
+      await expect(days.locator('span').last()).toHaveAttribute('title', /^\d{4}-\d\d-\d\d: /);
     }
 
     // 5. Take screenshot of status states for QA report

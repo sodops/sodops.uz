@@ -63,9 +63,9 @@ const overallStatus = dbError
     <section aria-label={strings.projects.openSourceTitle}>
       <ul>
         {openSource.projects.map((project) => (
-          <li class="row grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
-            <h2 class="section-title">
-              <a href={repoUrl(project)} class="hover:underline decoration-1 underline-offset-[0.2em]">{project.name}</a>
+          <li class="row split">
+            <h2>
+              <a href={repoUrl(project)}><span class="cut inline-block" data-name={project.name}><span>{project.name}</span></span></a>
             </h2>
             <div class="space-y-3">
               <p class="max-w-xl">{project.description}</p>
@@ -97,7 +97,7 @@ const overallStatus = dbError
       </h2>
       <p class="mt-5 mb-12 max-w-xl text-lg text-muted">
         A Cloudflare Worker requests each site every five minutes and stores the answer. Each line below is one of the last
-        30 days. The longer the line, the slower the answer.
+        30 days. The longer the line, the slower the answer. Amber marks a day with a failed check, red a day when every check failed.
       </p>
       {
         projects.length === 0 ? (
@@ -106,13 +106,13 @@ const overallStatus = dbError
           </p>
         ) : (
           projects.map((project) => (
-            <article class="row grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
+            <article class="row split">
               <div class="space-y-3">
                 <h3 class="section-title">
                   <a href={project.url} class="hover:underline decoration-1 underline-offset-[0.2em]" data-project-id={project.id} data-project-field="name">{project.name}</a>
                 </h3>
                 <p class="max-w-xl text-muted" data-project-id={project.id} data-project-field="description">{project.description}</p>
-                {project.repo_url && <a href={project.repo_url} class="link meta" aria-label={`Source code of ${project.name}`}>{strings.projects.viewSource}</a>}
+                {project.repo_url && <a href={project.repo_url} class="link link-row meta" aria-label={`Source code of ${project.name}`}>{strings.projects.viewSource}</a>}
               </div>
               <div class="space-y-4">
                 {project.current_status !== 'paused' && project.has_history && <UptimeBars history={project.uptime_history_30d} />}
