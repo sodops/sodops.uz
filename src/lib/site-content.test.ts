@@ -38,6 +38,7 @@ describe('Visual site content allowlist & text-only persistence', () => {
     assert.ok(validateSiteCopyInput('home.greeting', null));
     assert.ok(validateSiteCopyInput('home.greeting','x'.repeat(MAX_COPY_BYTES + 1)));
     assert.ok(validateSiteCopyInput('admin.password','not allowed'));
+    assert.ok(validateSiteCopyInput('home.greeting','a\0b'));
     assert.equal(validateSiteCopyInput('home.greeting','Updated headline'), null);
   });
 
