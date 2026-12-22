@@ -55,25 +55,28 @@ describe('Markdown Processing & Sanitization', () => {
     assert.equal(time, 3);
   });
 
-  it('correctly extracts h2 and h3 headings for TOC', () => {
-    const markdown =
-      '# H1\n## Overview\nSome text\n### Architecture\nMore text\n## Conclusion';
-    const headings = extractHeadings(markdown);
-
-    assert.equal(headings.length, 3);
-    assert.deepEqual(headings[0], { depth: 2, text: 'Overview', slug: 'overview' });
-    assert.deepEqual(headings[1], {
-      depth: 3,
-      text: 'Architecture',
-      slug: 'architecture',
-    });
-    assert.deepEqual(headings[2], { depth: 2, text: 'Conclusion', slug: 'conclusion' });
+  it('contents links use the ids the headings really have', async () => {
+    const headings = extractHeadings(
+      await renderAndSanitizeMarkdown(
+        [
+          '# H1', '## CI & CD', '### `a < b` in **bold**', '## Setup', '## Setup', '## Сервер ҳолати',
+          '```bash', '## not a heading', '```', 'Note[^1]', '', '[^1]: a footnote',
+        ].join('\n\n')
+      )
+    );
+    assert.deepEqual(headings, [
+      { depth: 2, text: 'CI & CD', slug: 'ci--cd' },
+      { depth: 3, text: 'a < b in bold', slug: 'a--b-in-bold' },
+      { depth: 2, text: 'Setup', slug: 'setup' },
+      { depth: 2, text: 'Setup', slug: 'setup-1' },
+      { depth: 2, text: 'Сервер ҳолати', slug: 'сервер-ҳолати' },
+    ]);
   });
 
   it('renders heading ids matching TOC anchors without user-content- prefix', async () => {
     const markdown = '## Architecture Overview\n\n[Jump to Architecture](#architecture-overview)';
     const output = await renderAndSanitizeMarkdown(markdown);
-    const headings = extractHeadings(markdown);
+    const headings = extractHeadings(output);
 
     // Verify heading id is clean and matches TOC slug
     assert.equal(headings[0].slug, 'architecture-overview');

@@ -1,7 +1,6 @@
 import { OPEN_SOURCE_PROJECTS, projectPath } from '../lib/open-source-projects';
 import type { APIRoute } from 'astro';
-import { getPublishedPosts } from '../lib/db';
-import { getCollection } from 'astro:content';
+import { getPublicPosts } from '../lib/public-posts';
 import { generateSitemapXml } from '../lib/sitemap-utils';
 
 export const prerender = false;
@@ -29,29 +28,11 @@ export const GET: APIRoute = async ({ locals }) => {
 
   const baseUrl = (env?.SITE_URL || 'https://sodops.uz').replace(/\/$/, '');
 
-  let postUrls: Array<{ loc: string; lastmod?: string }> = [];
-
-  if (env?.DB) {
-    try {
-      const d1Posts = await getPublishedPosts(env.DB);
-      if (d1Posts.length > 0) {
-        postUrls = d1Posts.map((p) => ({
-          loc: `${baseUrl}/blog/${p.slug}`,
-          lastmod: (p.updated_at || p.published_at || '').slice(0, 10),
-        }));
-      }
-    } catch (error) {
-      console.warn('[Sitemap] D1 unavailable; serving published content collection instead', error);
-    }
-  }
-
-  if (postUrls.length === 0) {
-    const collectionPosts = await getCollection('posts', ({ data }) => !data.draft);
-    postUrls = collectionPosts.map((p) => ({
-      loc: `${baseUrl}/blog/${p.data.slug}`,
-      lastmod: p.data.published_at.toISOString().split('T')[0],
-    }));
-  }
+  const { posts } = await getPublicPosts();
+  const postUrls = posts.map((p) => ({
+    loc: `${baseUrl}/blog/${p.slug}`,
+    lastmod: (p.updated_at || p.published_at || '').slice(0, 10),
+  }));
 
   const staticPages = [
     { loc: `${baseUrl}/`, priority: '1.0' },

@@ -17,12 +17,15 @@ describe('Public Safety Guard & RFC 9116 Check', () => {
     try {
       mkdirSync(join(dir, 'public', '.well-known'), { recursive: true });
       writeFileSync(join(dir, 'public', '.well-known', 'security.txt'), 'Contact: mailto:TODO(sodiq)\n');
+      mkdirSync(join(dir, 'src', 'work', 'home'), { recursive: true });
+      writeFileSync(join(dir, 'src', 'work', 'home', 'about.html'), '<p>\nTODO(sodiq)</p>\n');
       const staging = checkPublicSafetyGuards(dir, 'off');
       assert.equal(staging.passed, true);
-      assert.equal(staging.violations.length, 1);
+      assert.equal(staging.violations.length, 2);
       const production = checkPublicSafetyGuards(dir, 'on');
       assert.equal(production.passed, false);
       assert.equal(production.violations[0].file, 'public/.well-known/security.txt');
+      assert.deepEqual([production.violations[1].file, production.violations[1].line], ['src/work/home/about.html', 2]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

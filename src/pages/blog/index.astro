@@ -1,9 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getCollection } from 'astro:content';
 import { strings } from '../../lib/strings';
 import { getSiteCopy } from '../../lib/site-content';
-import { getPublishedPosts } from '../../lib/db';
+import { getPublicPosts } from '../../lib/public-posts';
 
 // Required: On-demand rendering with Cloudflare edge caching
 export const prerender = false;
@@ -11,48 +10,10 @@ export const prerender = false;
 // Edge cache tags for group invalidation on post save
 Astro.cache.set({ maxAge: 60, swr: 300, tags: ['blog'] });
 
-import { env } from 'cloudflare:workers';
-
-let posts: Array<{
-  slug: string;
-  title: string;
-  published_at: Date;
-  excerpt: string;
-  tags: string[];
-  reading_time_minutes: number;
-}> = [];
-
-// 1. Primary: Load published posts from Cloudflare D1
-if (env?.DB) {
-  try {
-    const d1Posts = await getPublishedPosts(env.DB);
-    if (d1Posts.length > 0) {
-      posts = d1Posts.map((p) => ({
-        slug: p.slug,
-        title: p.title,
-        published_at: new Date(p.published_at || p.created_at),
-        excerpt: p.excerpt,
-        tags: p.tags,
-        reading_time_minutes: p.reading_time_minutes,
-      }));
-    }
-  } catch (err) {
-    console.warn('[Blog List] D1 query failed, using static collection fallback:', err);
-  }
-}
-
-// 2. Fallback: If D1 has no published posts yet, read from Content Collections
-if (posts.length === 0) {
-  const collectionPosts = await getCollection('posts', ({ data }) => !data.draft);
-  posts = collectionPosts.map((p) => ({
-    slug: p.data.slug,
-    title: p.data.title,
-    published_at: p.data.published_at,
-    excerpt: p.data.excerpt,
-    tags: p.data.tags,
-    reading_time_minutes: p.data.reading_time_minutes,
-  }));
-}
+const posts = (await getPublicPosts()).posts.map((p) => ({
+  ...p,
+  published_at: new Date(p.published_at || p.created_at),
+}));
 
 // Sort posts by published_at descending
 const sortedPosts = posts.sort(

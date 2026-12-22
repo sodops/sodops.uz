@@ -10,14 +10,14 @@
     "build": "astro build && node scripts/verify-csp-hashes.mjs",
     "preview": "astro preview",
     "typecheck": "astro check",
-    "test": "npx --yes tsx --test src/lib/*.test.ts",
+    "test": "tsx --test src/lib/*.test.ts",
     "test:e2e": "playwright test",
     "qa": "node scripts/qa/run-all.mjs",
     "qa:prod": "node scripts/qa/run-prod.mjs",
     "todos": "node scripts/list-todos.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "db:migrate-posts": "npx --yes tsx scripts/migrate-posts-to-d1.ts",
+    "db:migrate-posts": "tsx scripts/migrate-posts-to-d1.ts",
     "deploy:preview": "npx --yes wrangler pages deploy dist --project-name sodops-uz"
   },
   "dependencies": {
@@ -52,6 +52,7 @@
     "eslint-plugin-astro": "^1.3.1",
     "prettier": "^3.5.1",
     "prettier-plugin-astro": "^0.14.1",
+    "tsx": "^4.23.16",
     "typescript": "^5.7.3"
   }
 }

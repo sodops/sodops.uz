@@ -62,9 +62,9 @@ async function main() {
   runStep('4. Supply Chain Security Audit', 'pnpm audit --prod', 'audit.log');
   runStep('5. Build & CSP Script Hash Verification', 'pnpm build', 'build.log');
 
-  // Specific Deep Audits (A5, A6, A7, Cache Semantics)
+  // Specific Deep Audits (A5, A6, A7)
   runStep(
-    'A5. Admin Local QA & Post Lifecycle (Draft, Publish, Edit, Delete, Uzbek/Cyrillic Slugs, 10k Word Benchmark)',
+    'A5. Admin Local QA & Editor (Hostile Input, Uzbek/Cyrillic Slugs, 10k Word Benchmark)',
     'npx tsx --test src/lib/admin-qa.test.ts src/lib/admin-lifecycle.test.ts',
     'admin-qa.log'
   );
@@ -78,12 +78,6 @@ async function main() {
     'npx tsx --test src/lib/content-seo.test.ts src/lib/safety.test.ts',
     'content-seo.log'
   );
-  runStep(
-    'Cache Semantics. Edge Invalidation & CDN Purge Lifecycle (blog, home, post:slug tags)',
-    'npx tsx --test src/lib/admin-lifecycle.test.ts',
-    'cache-semantics.log'
-  );
-
   // 2. Worker Bundle Size Check
   process.stdout.write('⏳ Running 6. Worker Bundle Size Check (< 1 MB)... ');
   try {

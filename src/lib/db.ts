@@ -59,6 +59,24 @@ export async function getPublishedPosts(db?: D1Database): Promise<PostSummaryWit
 }
 
 /**
+ * Reads from D1, and uses the bundled copy only when D1 is missing or fails.
+ * An empty answer is an answer: a post removed in the admin must stay removed.
+ */
+export async function readOrFallback<T>(
+  db: D1Database | undefined,
+  read: (db: D1Database) => Promise<T>,
+  fallback: () => Promise<T>
+): Promise<T> {
+  if (!db) return fallback();
+  try {
+    return await read(db);
+  } catch (error) {
+    console.warn('[D1] Read failed, using the bundled copy:', error);
+    return fallback();
+  }
+}
+
+/**
  * Retrieves all posts (including drafts) for the admin dashboard.
  */
 export async function getAllPosts(db?: D1Database): Promise<PostWithTags[]> {

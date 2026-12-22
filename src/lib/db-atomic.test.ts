@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { savePost, importPosts, deletePost } from './db';
+import { savePost, importPosts, deletePost, getPublishedPosts, readOrFallback } from './db';
 
 interface Statement {
   sql: string;
@@ -89,7 +89,8 @@ describe('Post writes against the real schema', () => {
       return {
         bind(...values: any[]) { params = values; return this; },
         async first() { return sqlite.prepare(sql).get(...params) ?? null; },
-        run: () => sqlite.prepare(sql).run(...params),
+        all: async () => ({ results: sqlite.prepare(sql).all(...params) }),
+        run: () => ({ meta: { changes: sqlite.prepare(sql).run(...params).changes } }),
       };
     };
     const db = { prepare, async batch(statements: any[]) { return statements.map((s) => s.run()); } };
@@ -104,6 +105,25 @@ describe('Post writes against the real schema', () => {
     assert.ok(first);
     const again = await savePost(db, { ...post, published: true, published_at: '2030-01-01T00:00:00.000Z' });
     assert.equal(again.published_at, first);
+  });
+
+  it('a removed post does not come back from the bundled copy', async () => {
+    const { db } = sqliteD1();
+    const post = { id: 'p1', title: 'T', slug: 't', content: 'c' };
+    const slugs = async (from: typeof db | undefined) =>
+      (await readOrFallback(from, getPublishedPosts, async () => [{ slug: 'bundled' } as any])).map((p) => p.slug);
+
+    await savePost(db, { ...post, published: true });
+    assert.deepEqual(await slugs(db), ['t']);
+    await savePost(db, { ...post, published: false });
+    assert.deepEqual(await slugs(db), []);
+    await savePost(db, { ...post, published: true });
+    await deletePost(db, 'p1');
+    assert.deepEqual(await slugs(db), []);
+
+    const broken = { prepare() { throw new Error('D1 is down'); } } as unknown as typeof db;
+    assert.deepEqual(await slugs(broken), ['bundled']);
+    assert.deepEqual(await slugs(undefined), ['bundled']);
   });
 
   it('keeps non-Latin tags apart and reuses a tag stored under another id', async () => {

@@ -33,35 +33,33 @@ let nextPostLink: { slug: string; title: string } | null = null;
 if (env?.DB) {
   try {
     const d1Post = await getPostBySlug(env.DB, slug);
-    if (d1Post) {
-      postId = d1Post.id;
-      postTitle = d1Post.title;
-      postExcerpt = d1Post.excerpt;
-      postPublishedAt = new Date(d1Post.published_at || d1Post.created_at);
-      postReadingTime = d1Post.reading_time_minutes;
-      postTags = d1Post.tags;
-      // Pre-rendered HTML served with < 0.5ms CPU, completely preventing 1102 errors
-      contentHtml = d1Post.content_html;
-      tocHeadings = extractHeadings(d1Post.content).filter(
-        (h) => h.depth === 2 || h.depth === 3
-      );
+    // D1 answered, so the post is removed or unpublished: the bundled copy must not bring it back.
+    if (!d1Post) return new Response(null, { status: 404, statusText: 'Not Found' });
+    postId = d1Post.id;
+    postTitle = d1Post.title;
+    postExcerpt = d1Post.excerpt;
+    postPublishedAt = new Date(d1Post.published_at || d1Post.created_at);
+    postReadingTime = d1Post.reading_time_minutes;
+    postTags = d1Post.tags;
+    // Pre-rendered HTML served with < 0.5ms CPU, completely preventing 1102 errors
+    contentHtml = d1Post.content_html;
+    tocHeadings = extractHeadings(d1Post.content_html);
 
-      // Prev / Next from D1
-      const allD1Posts = await getPublishedPosts(env.DB);
-      const idx = allD1Posts.findIndex((p) => p.slug === slug);
-      if (idx > -1) {
-        if (idx < allD1Posts.length - 1) {
-          prevPostLink = {
-            slug: allD1Posts[idx + 1].slug,
-            title: allD1Posts[idx + 1].title,
-          };
-        }
-        if (idx > 0) {
-          nextPostLink = {
-            slug: allD1Posts[idx - 1].slug,
-            title: allD1Posts[idx - 1].title,
-          };
-        }
+    // Prev / Next from D1
+    const allD1Posts = await getPublishedPosts(env.DB);
+    const idx = allD1Posts.findIndex((p) => p.slug === slug);
+    if (idx > -1) {
+      if (idx < allD1Posts.length - 1) {
+        prevPostLink = {
+          slug: allD1Posts[idx + 1].slug,
+          title: allD1Posts[idx + 1].title,
+        };
+      }
+      if (idx > 0) {
+        nextPostLink = {
+          slug: allD1Posts[idx - 1].slug,
+          title: allD1Posts[idx - 1].title,
+        };
       }
     }
   } catch (err) {
@@ -69,8 +67,8 @@ if (env?.DB) {
   }
 }
 
-// 2. Fallback: If not in D1, check Content Collections (e.g. dev without D1)
-if (!contentHtml) {
+// 2. Fallback: D1 is missing or the query failed
+if (!postId) {
   const collectionPosts = await getCollection('posts', ({ data }) => !data.draft);
   collectionPosts.sort(
     (a, b) => b.data.published_at.getTime() - a.data.published_at.getTime()

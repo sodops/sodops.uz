@@ -190,7 +190,7 @@ This purges Cloudflare CDN''s edge cache across every data center globally in mi
 <pre><code class="language-typescript"><span class="hljs-comment">// Inside post update API handler</span>
 <span class="hljs-keyword">await</span> <span class="hljs-title">Astro</span>.<span class="hljs-property">cache</span>.<span class="hljs-title">invalidate</span>({ <span class="hljs-attr">tags</span>: [<span class="hljs-string">''blog''</span>] });
 </code></pre>
-<p>This purges Cloudflare CDN''s edge cache across every data center globally in milliseconds, giving readers instantaneous access to the new content.</p>', 'Architecting a fast, serverless publishing site with edge SQLite, asset object storage, and zero cold-start rendering.', '', 0, '2026-10-02T14:30:00Z', 6);
+<p>This purges Cloudflare CDN''s edge cache across every data center globally in milliseconds, giving readers instantaneous access to the new content.</p>', 'Architecting a fast, serverless publishing site with edge SQLite, asset object storage, and zero cold-start rendering.', '', 1, '2026-10-02T14:30:00Z', 6);
 INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES ('post_astro_cloudflare_d1_r2', 'tag_astro');
 INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES ('post_astro_cloudflare_d1_r2', 'tag_cloudflare');
 INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES ('post_astro_cloudflare_d1_r2', 'tag_d1');
