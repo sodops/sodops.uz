@@ -10,7 +10,7 @@ const VIEWPORTS = [
   { width: 1920, height: 1080, name: 'desktop-1920' },
 ];
 
-const ROUTES = ['/', '/blog', '/projects', '/uses', '/now', '/404'];
+const ROUTES = ['/', '/blog', '/projects', '/projects/ai-home', '/projects/anki-formatter', '/projects/wpe', '/uses', '/now', '/404'];
 
 test.describe('Playwright Matrix: Responsive Viewports & Layout Overflow', () => {
   for (const vp of VIEWPORTS) {

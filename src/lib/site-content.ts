@@ -1,7 +1,7 @@
 /** Text-only, allowlisted CMS slots. All markup/layout stays in source control. */
 export const SITE_COPY = {
   "home.headline": "I run servers and build tools for Linux.",
-  "home.about": "DevOps developer and AI student in Tashkent. I work with Docker, Kubernetes, Prometheus and Cloudflare.",
+  "home.about": "DevOps developer and AI student in Tashkent. I work with Docker, Linux, Prometheus and Cloudflare.",
   "blog.title": "Writing",
   "blog.description": "Notes on DevOps, infrastructure, edge architecture, and AI.",
   "projects.title": "Projects",

@@ -3,16 +3,11 @@ import ThemeToggle from './ThemeToggle.astro';
 import { strings } from '../lib/strings';
 import { getSiteCopy, type SiteCopyKey } from '../lib/site-content';
 
-interface Props {
-  /** Lies over the night scene, so it keeps night colours in the day theme too. */
-  night?: boolean;
-}
-const { night = false } = Astro.props;
 const paths = ['/projects', '/blog', '/uses', '/now'];
 const currentPath = Astro.url.pathname;
 ---
 
-<header id="site-header" class:list={[night && 'night']}>
+<header id="site-header">
   <nav class="wrap bar" aria-label="Main navigation">
     <a class="skip-link" href="#main-content">Skip to main content</a>
     <a class="bar__name" href="/" aria-label="Sodiq, home page">{strings.site.author}</a>
@@ -28,6 +23,7 @@ const currentPath = Astro.url.pathname;
           );
         })
       }
+      <a href="#contact">Contact</a>
     </div>
     <div class="bar__tools">
       <button id="cmd-k-trigger" type="button" class="icon-btn" aria-keyshortcuts="Meta+K Control+K" title="Search (Ctrl+K)">

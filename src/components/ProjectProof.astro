@@ -1,0 +1,54 @@
+---
+// What a visitor can check for a project: a real screen, live data, or a working model.
+import Demos from './Demos.astro';
+import UptimeBars from './UptimeBars.astro';
+import StatusPill from './StatusPill.astro';
+import type { ProjectWithStatus } from '../lib/db';
+import aiHome from '../assets/projects/ai-home.webp';
+import eduspace from '../assets/projects/eduspace.webp';
+
+interface Props {
+  repo: string;
+  /** Monitored sites, for sodops.uz */
+  monitored?: ProjectWithStatus[];
+  /** Screens only; the working model is on the project's page */
+  brief?: boolean;
+}
+const { repo, monitored = [], brief = false } = Astro.props;
+const shots: Record<string, { img: ImageMetadata; alt: string; note: string }> = {
+  'AI-Home': {
+    img: aiHome,
+    alt: 'AI HOME dashboard in warning: score 2.74, likely cause CPU saturation spike, with the CPU, memory, disk and network charts below.',
+    note: 'The real dashboard, in Uzbek, with test data: a load spike it has just caught.',
+  },
+  talim: {
+    img: eduspace,
+    alt: 'EduSpace course page: a React course with its price, teacher and list of lessons.',
+    note: 'A course page, in Uzbek. The course and teacher are sample data.',
+  },
+};
+const shot = shots[repo];
+const hasDemo = repo !== 'sodops.uz' && !(brief && shot);
+---
+
+{shot && (
+  <figure class="shot">
+    <img src={shot.img.src} width={shot.img.width} height={shot.img.height} alt={shot.alt} loading={brief ? 'lazy' : 'eager'} />
+    <figcaption class="meta">{shot.note}</figcaption>
+  </figure>
+)}
+{repo === 'sodops.uz' && monitored.length > 0 && (
+  <div class="grid gap-10">
+    {monitored.map((p) => (
+      <div>
+        <UptimeBars history={p.uptime_history_30d} />
+        <p class="mt-3 flex flex-wrap justify-between gap-x-6">
+          <span>{p.name}</span>
+          <span><StatusPill status={p.current_status} />{p.uptime_percentage_30d !== null && `, ${p.uptime_percentage_30d}% over 30 days`}</span>
+        </p>
+      </div>
+    ))}
+    <p class="meta">Live data. One line is one day: the longer it is, the slower the answer. Amber marks a day with a failed check, red a day when every check failed.</p>
+  </div>
+)}
+{hasDemo && <Demos repo={repo} />}

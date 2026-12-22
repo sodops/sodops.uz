@@ -1,3 +1,5 @@
+import { OPEN_SOURCE_PROJECTS, projectPath } from './open-source-projects';
+
 export interface SearchIndexItem {
   type: 'page' | 'post';
   title: string;
@@ -50,6 +52,20 @@ export function buildSearchIndex(publishedPosts: any[]): SearchIndexItem[] {
       url: '/now',
       keywords: 'now focus current activity studying devops ai',
     },
+    {
+      type: 'page',
+      title: 'Contact',
+      description: 'Write to me at me@sodops.uz',
+      url: '/#contact',
+      keywords: 'contact email mail hire write message',
+    },
+    ...OPEN_SOURCE_PROJECTS.map((p) => ({
+      type: 'page' as const,
+      title: p.name,
+      description: p.short,
+      url: projectPath(p),
+      keywords: `project ${p.repo} ${p.tags.join(' ')} ${p.description}`,
+    })),
     // Published Posts Only
     ...validPosts.map((post) => ({
       type: 'post' as const,

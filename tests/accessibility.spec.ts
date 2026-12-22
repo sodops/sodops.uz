@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const ROUTES = ['/', '/blog', '/projects', '/uses', '/now', '/404'];
+const ROUTES = ['/', '/blog', '/projects', '/projects/ai-home', '/projects/anki-formatter', '/projects/wpe', '/uses', '/now', '/404'];
 
 // The scene is cut once on load; measure the page at rest.
 async function settled(page: import('@playwright/test').Page) {

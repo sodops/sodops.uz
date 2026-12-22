@@ -9,10 +9,10 @@ export const prerender = false;
   <Scene>
     <h1>There is no page here.</h1>
     <p>404. The address is wrong, or the page has moved.</p>
-    <Fragment slot="foot">
-      <a class="link" href="/">Home</a>, <a class="link" href="/blog">blog</a>, or
+    <p>
+      <a class="link" href="/">Home</a>, <a class="link" href="/blog">blog</a>, or{' '}
       <button type="button" id="error-search-trigger" class="link cursor-pointer">search the site</button>
-    </Fragment>
+    </p>
   </Scene>
   <script>
     document.getElementById('error-search-trigger')?.addEventListener('click', () => {

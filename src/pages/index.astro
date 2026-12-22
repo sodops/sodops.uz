@@ -16,9 +16,12 @@ Astro.cache.set({ maxAge: 60, swr: 300, tags: ['home', 'blog', 'projects'] });
 
 import { getPublishedPosts, getProjectsWithStatus, type ProjectWithStatus } from '../lib/db';
 import Scene from '../components/Scene.astro';
-import Works from '../components/Works.astro';
-import StatusPill from '../components/StatusPill.astro';
-import UptimeBars from '../components/UptimeBars.astro';
+import ProjectProof from '../components/ProjectProof.astro';
+import { OPEN_SOURCE_PROJECTS, projectPath, repoUrl } from '../lib/open-source-projects';
+import { aggregateMonitoringStatus } from '../lib/monitoring-state';
+import dawn1 from '../assets/scene/dawn-1.webp';
+import dawn2 from '../assets/scene/dawn-2.webp';
+import dawn3 from '../assets/scene/dawn-3.webp';
 
 import { env } from 'cloudflare:workers';
 
@@ -78,7 +81,7 @@ const personJsonLd = {
   },
 };
 
-// Live monitoring data for the 30-day lines (same source as /projects).
+// Live monitoring data for the lit window and the 30-day lines (same source as /projects).
 let monitored: ProjectWithStatus[] = [];
 if (env?.DB) {
   try {
@@ -88,30 +91,91 @@ if (env?.DB) {
   }
 }
 const live = monitored.filter((p) => p.current_status !== 'paused' && p.has_history);
+const overall = aggregateMonitoringStatus(live.map((p) => p.current_status));
+const light = {
+  up: 'The light is on: every site I watch is up.',
+  degraded: 'The light is on, but something is slow or failing.',
+  down: 'The light is out: a site I watch is down.',
+  unknown: 'The light is out: no recent checks.',
+}[overall];
+
+const featured = OPEN_SOURCE_PROJECTS.slice(0, 3);
+const more = OPEN_SOURCE_PROJECTS.slice(3);
+const skills = [
+  { title: 'Watch servers', body: 'Metrics, logs and alerts with Prometheus, Grafana and Loki, down to the likely cause.', repos: ['AI-Home', 'sodops.uz'] },
+  { title: 'Ship changes safely', body: 'Docker Compose stacks, Cloudflare Workers, and pipelines that test before they release.', repos: ['sodops.uz', 'nm2vbot'] },
+  { title: 'Automate Linux', body: 'Bash tools, systemd services, and a whole desktop kept as code.', repos: ['wallctl', 'wpe', 'nix-flake-gnome'] },
+];
+const find = (repo: string) => OPEN_SOURCE_PROJECTS.find((p) => p.repo === repo)!;
 ---
 
-<BaseLayout title={strings.site.title} scene>
+<BaseLayout title={strings.site.title} scene morning>
   <script type="application/ld+json" set:html={JSON.stringify(personJsonLd).replace(/</g, '\\u003c')} />
 
-  <Scene>
+  <Scene lit={overall === 'up' || overall === 'degraded'}>
     <h1 data-edit-key="home.headline">{getSiteCopy(Astro.locals, 'home.headline')}</h1>
     <p data-edit-key="home.about">{getSiteCopy(Astro.locals, 'home.about')}</p>
-    <Fragment slot="foot">Write to me at <a class="link" href={`mailto:${strings.site.email}`}>{strings.site.email}</a></Fragment>
+    <p class="actions">
+      <a class="btn btn--primary" href="#work">See my work</a>
+      <a class="link link-row" href={`mailto:${strings.site.email}`}>{strings.site.email}</a>
+    </p>
+    <a slot="foot" class="link" href="/projects#status-h">{light}</a>
   </Scene>
 
-  <section class="wrap py-20 sm:py-28" aria-labelledby="projects-h">
-    <h2 id="projects-h" class="sr-only">Projects</h2>
-    <Works />
-    <p class="border-t border-line pt-6"><a class="link link-row" href="/projects">All projects and their status</a></p>
+  <section id="work" class="wrap pt-16 sm:pt-24" aria-labelledby="work-h">
+    <h2 id="work-h" class="page-title mb-10 sm:mb-14">Selected work</h2>
+    {featured.map((p) => (
+      <article class="feature">
+        <div class="feature__say">
+          <h3><a href={projectPath(p)}><span class="cut inline-block" data-name={p.name}><span>{p.name}</span></span></a></h3>
+          <p class="text-xl leading-snug">{p.short}</p>
+          <p class="text-muted">{p.study!.problem}</p>
+          <p class="meta">{p.tags.join(', ')}</p>
+          <div class="actions">
+            <a class="btn" href={projectPath(p)} aria-label={`How it works: ${p.name}`}>How it works</a>
+            <a class="link link-row" href={repoUrl(p)} aria-label={`Code on GitHub: ${p.name}`}>Code on GitHub</a>
+          </div>
+        </div>
+        <div><ProjectProof repo={p.repo} monitored={live} brief /></div>
+      </article>
+    ))}
   </section>
 
-  <section class="wrap pb-20 sm:pb-28" aria-labelledby="writing-h">
+  <section class="wrap pt-10 sm:pt-16" aria-labelledby="more-h">
+    <h2 id="more-h" class="section-title mb-8">More projects</h2>
+    <ul>
+      {more.map((p) => (
+        <li class="row split items-baseline">
+          <h3 class="section-title"><a href={projectPath(p)} class="hover:underline decoration-1 underline-offset-[0.2em]">{p.name}</a></h3>
+          <div>
+            <p>{p.short}</p>
+            <p class="meta mt-1">{p.tags.join(', ')}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap pt-20 sm:pt-28" aria-labelledby="skills-h">
+    <h2 id="skills-h" class="section-title mb-8">What I can do for you</h2>
+    {skills.map((s) => (
+      <div class="row split">
+        <h3 class="section-title">{s.title}</h3>
+        <div class="max-w-xl">
+          <p class="text-lg">{s.body}</p>
+          <p class="meta mt-2">Shown in {s.repos.map(find).map((p, i) => <>{i > 0 && ', '}<a class="link" href={projectPath(p)}>{p.name}</a></>)}</p>
+        </div>
+      </div>
+    ))}
+  </section>
+
+  <section class="wrap py-20 sm:py-28" aria-labelledby="writing-h">
     <h2 id="writing-h" class="section-title mb-8">Writing</h2>
     {
       recentPosts.map((post) => (
         <article class="row split">
           <div>
-            <h3 class="text-xl font-semibold"><a class="link" href={`/blog/${post.slug}`}>{post.title}</a></h3>
+            <h3 class="section-title"><a href={`/blog/${post.slug}`} class="hover:underline decoration-1 underline-offset-[0.2em]">{post.title}</a></h3>
             <time class="meta mt-2 block" datetime={post.published_at.toISOString()}>{formatDate(post.published_at)}</time>
           </div>
           <p class="max-w-xl text-muted">{post.excerpt}</p>
@@ -120,26 +184,9 @@ const live = monitored.filter((p) => p.current_status !== 'paused' && p.has_hist
     }
   </section>
 
-  {
-    live.length > 0 && (
-      <section class="wrap pb-24 sm:pb-32" aria-labelledby="watch-h">
-        <h2 id="watch-h" class="section-title">Checked every five minutes</h2>
-        <p class="mt-4 mb-10 max-w-xl text-muted">Each line is one of the last 30 days. The longer the line, the slower the answer. Amber marks a day with a failed check, red a day when every check failed.</p>
-        <div class="split gap-y-12">
-          {live.map((p) => (
-            <div>
-              <UptimeBars history={p.uptime_history_30d} />
-              <p class="mt-4 flex flex-wrap justify-between gap-x-6">
-                <span>{p.name}</span>
-                <span class="text-muted">
-                  <StatusPill status={p.current_status} />
-                  {p.uptime_percentage_30d !== null && `, ${p.uptime_percentage_30d}% over 30 days`}
-                </span>
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-    )
-  }
+  <div class="dawn day" aria-hidden="true">
+    <div class="dawn__land">
+      {[dawn1, dawn2, dawn3].map((img, i) => <img class={`dawn__${i + 1}`} src={img.src} alt="" width="2400" height="1200" loading="lazy" />)}
+    </div>
+  </div>
 </BaseLayout>

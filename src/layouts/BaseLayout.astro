@@ -9,6 +9,8 @@ import '../styles/global.css';
 interface Props {
   /** The page opens on the full-screen scene; the header lies over it. */
   scene?: boolean;
+  /** The page ends in the dawn scene. */
+  morning?: boolean;
   title?: string;
   description?: string;
   ogImage?: string;
@@ -20,7 +22,7 @@ interface Props {
 }
 
 const {
-  scene = false,
+  scene = false, morning = false,
   title = strings.site.title,
   description = strings.site.description,
   ogImage = '/og.png',
@@ -90,13 +92,13 @@ const siteIndexing = (
 
   </head>
   <body class:list={[scene && 'is-home']}>
-    <Header night={scene} />
+    <Header />
 
     <main id="main-content">
       <slot />
     </main>
 
-    <Footer />
+    <Footer morning={morning} />
     <CommandPalette client:idle />
     <script is:inline src="/app.js" defer></script>
   </body>

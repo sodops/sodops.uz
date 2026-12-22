@@ -6,7 +6,7 @@ import { getSiteCopy } from '../lib/site-content';
 import { aggregateMonitoringStatus } from '../lib/monitoring-state';
 import { formatLastChecked } from '../lib/date-format';
 import { env } from 'cloudflare:workers';
-import { OPEN_SOURCE_PROJECTS, GITHUB_USER, repoUrl, mergeWithGitHub } from '../lib/open-source-projects';
+import { OPEN_SOURCE_PROJECTS, GITHUB_USER, projectPath, repoUrl, mergeWithGitHub } from '../lib/open-source-projects';
 import { getPublicRepositories, type PublicRepository } from '../lib/github';
 import StatusPill from '../components/StatusPill.astro';
 import UptimeBars from '../components/UptimeBars.astro';
@@ -65,7 +65,7 @@ const overallStatus = dbError
         {openSource.projects.map((project) => (
           <li class="row split">
             <h2>
-              <a href={repoUrl(project)}><span class="cut inline-block" data-name={project.name}><span>{project.name}</span></span></a>
+              <a href={projectPath(project)}><span class="cut inline-block" data-name={project.name}><span>{project.name}</span></span></a>
             </h2>
             <div class="space-y-3">
               <p class="max-w-xl">{project.description}</p>
@@ -73,6 +73,11 @@ const overallStatus = dbError
                 {project.tags.join(', ')}
                 {project.live && project.live.stars > 0 && `. ${project.live.stars} ${project.live.stars === 1 ? 'star' : 'stars'} on GitHub`}
                 {project.live?.archived && `. ${strings.projects.repoArchived}`}
+              </p>
+              <p class="flex flex-wrap gap-x-6">
+                <a class="link link-row" href={projectPath(project)} aria-label={`How it works: ${project.name}`}>How it works</a>
+                <a class="link link-row" href={repoUrl(project)} aria-label={`Code on GitHub: ${project.name}`}>Code on GitHub</a>
+                {project.app && <a class="link link-row" href={project.app} aria-label={`Open the app: ${project.name}`}>Open the app</a>}
               </p>
             </div>
           </li>

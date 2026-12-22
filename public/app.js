@@ -34,6 +34,18 @@
     if (trigger) trigger.setAttribute('title', 'Search (\u2318K)');
   }
 
+  // The footer's address, for people whose browser has no mail program
+  document.querySelectorAll('[data-copy-email]').forEach(function (button) {
+    if (!navigator.clipboard) return;
+    button.hidden = false;
+    button.addEventListener('click', function () {
+      navigator.clipboard.writeText(document.getElementById('contact-email').textContent.trim()).then(
+        function () { button.textContent = 'Address copied'; },
+        function () { button.textContent = 'Could not copy; select the address above'; }
+      );
+    });
+  });
+
   // 3. Blog post share and code block copy buttons
   function setupBlogInteractions() {
     var shareBtn = document.getElementById('share-btn');
@@ -56,7 +68,7 @@
       });
     }
 
-    var blocks = document.querySelectorAll('pre');
+    var blocks = document.querySelectorAll('.prose pre');
     blocks.forEach(function (block) {
       if (block.parentElement.classList.contains('code-block')) return;
       // the controls sit on a wrapper: inside the <pre> they would scroll away with the code

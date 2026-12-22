@@ -1,50 +1,93 @@
-// Draws the night scene (src/assets/moon.webp, ridge.webp) from noise. Run: node scripts/render-scene.mjs
+// Draws the landscape of the home page: an eroded height map, seen by moonlight and at dawn, cut into depth layers.
+// Run: node scripts/render-scene.mjs [width]   (writes src/assets/scene/*.webp). The moon is older: git show a070e48:scripts/render-scene.mjs
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
-import { chromium } from '@playwright/test';
-const b=await chromium.launch(); const p=await b.newPage();
-const out=await p.evaluate(()=>{
-  // seeded value noise with smooth derivative
-  const P=new Uint8Array(65536); let s=20261222; for(let i=0;i<65536;i++){s=(Math.imul(s,1664525)+1013904223)>>>0;P[i]=s>>>24;}
-  const g=(x,y)=>P[((x&255)<<8|(y&255))]/255;
-  const n=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*u*(u*(u*6-15)+10);v=v*v*v*(v*(v*6-15)+10);
-    const a=g(i,j),c=g(i+1,j),d=g(i,j+1),e=g(i+1,j+1);return a+(c-a)*u+(d-a)*v+(a-c-d+e)*u*v;};
-  const fbm=(x,y,o)=>{let r=0,a=.5;for(let i=0;i<o;i++){r+=a*n(x,y);a*=.5;const t=x*1.6-y*1.2;y=x*1.2+y*1.6;x=t+17.3;}return r;};
-  const H=(x,y,o)=>{ // ridged multifractal
-    const wx=fbm(x*.7+5,y*.7,3)*.9, wy=fbm(x*.7,y*.7+9,3)*.9; x+=wx;y+=wy;
-    let r=0,a=.55,w=1;for(let i=0;i<o;i++){let v=1-Math.abs(n(x,y)*2-1);v*=v;r+=a*v*w;w=Math.min(1,v*1.7);a*=.48;const t=x*1.6-y*1.2;y=x*1.2+y*1.6;x=t+11.7;}
-    return r;};
-  const W=2400,HH=1100,c=document.createElement('canvas');c.width=W;c.height=HH;const im=c.getContext('2d').createImageData(W,HH),D=im.data;
-  const buf=new Float32Array(W).fill(HH), camH=.86, hor=560, sc=1180;
-  const L=[.62,.42,.66]; // moon: to the right, behind
-  const fog=[74,99,132];
-  for(let z=2.6;z<13;z*=1.0011){
-    const oct=z<5?8:z<8?7:6, t0=Math.min(1,Math.max(0,(z-3)/4.5)), amp=.12+1.75*t0*t0*(3-2*t0);
-    for(let x=0;x<W;x++){
-      const wx=(x/W-.5)*z*2.0+3.4, wz=z+2.1;
-      const h=H(wx*.62,wz*.62,oct)*amp*1.35;
-      const y=hor+(camH-h)/z*sc; if(y>=buf[x])continue;
-      const e=.0035*z, hx=H((wx+e)*.62,wz*.62,oct)*amp*1.35, hz=H(wx*.62,(wz+e)*.62,oct)*amp*1.35;
-      let nx=-(hx-h)/e,nz=-(hz-h)/e,ny=1,l=Math.hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;
-      const dif=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2]), snow=Math.min(1,Math.max(0,(ny-.42)*4))*Math.min(1,Math.max(0,(h-.25)*3));
-      const k=.10+1.05*dif, sky=.10+.12*ny;
-      let r=(20+150*snow)*k+30*sky, gg=(28+172*snow)*k+52*sky, bb=(42+196*snow)*k+84*sky;
-      const f=1-Math.exp(-Math.pow(z/11,1.9)), lo=Math.max(0,.55-h)*Math.min(1,z/6)*1.1, F=Math.min(.93,f+lo*(1-f));
-      r+=(fog[0]-r)*F;gg+=(fog[1]-gg)*F;bb+=(fog[2]-bb)*F;
-      const y0=Math.max(0,Math.floor(y)),y1=Math.min(HH,Math.ceil(buf[x]));
-      for(let yy=y0;yy<y1;yy++){const q=(yy*W+x)*4;const a=yy===y0?1-(y-Math.floor(y)):1; if(D[q+3]===255)continue; D[q]=r;D[q+1]=gg;D[q+2]=bb;D[q+3]=255*a;}
-      buf[x]=y;
+const sharp = createRequire(createRequire(import.meta.url).resolve('astro'))('sharp');
+const W = Number(process.argv[2] || 2400), HH = Math.round(W * 0.5), SS = 1; // horizontal samples per pixel come from the final downscale
+const OUT = 'src/assets/scene'; fs.mkdirSync(OUT, { recursive: true });
+
+// --- seeded noise
+let seed = 31337; const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+const P = Float32Array.from({ length: 65536 }, rnd);
+const g = (x, y) => P[((x & 255) << 8) | (y & 255)];
+const n = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * u * (u * (u * 6 - 15) + 10); v = v * v * v * (v * (v * 6 - 15) + 10);
+  const a = g(i, j), c = g(i + 1, j), d = g(i, j + 1), e = g(i + 1, j + 1); return a + (c - a) * u + (d - a) * v + (a - c - d + e) * u * v; };
+const fbm = (x, y, o) => { let r = 0, a = 0.5; for (let i = 0; i < o; i++) { r += a * n(x, y); a *= 0.5; const t = x * 1.6 - y * 1.2; y = x * 1.2 + y * 1.6; x = t + 17.3; } return r; };
+
+// --- height map: x across, y away from the camera
+const N = 1400, H = new Float32Array(N * N), S = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  let u = x / 215, v = y / 215; const wx = fbm(u * 0.8 + 5, v * 0.8, 4), wy = fbm(u * 0.8, v * 0.8 + 9, 4); u += wx * 1.1; v += wy * 1.1;
+  let r = 0, a = 0.62, w = 1; for (let o = 0; o < 6; o++) { let q = 1 - Math.abs(n(u, v) * 2 - 1); q *= q; r += a * q * w; w = Math.min(1, q * 1.5); a *= 0.45; const t = u * 1.6 - v * 1.2; v = u * 1.2 + v * 1.6; u = t + 11.7; }
+  H[y * N + x] = Math.pow(r, 1.3) * 118;
+}
+// droplet erosion: water carves the valleys and drops scree below them
+const at = (x, y) => H[y * N + x];
+for (let d = 0; d < 420000; d++) {
+  let x = 1 + rnd() * (N - 3), y = 1 + rnd() * (N - 3), dx = 0, dy = 0, sp = 1, wa = 1, sed = 0;
+  for (let k = 0; k < 48; k++) {
+    const i = x | 0, j = y | 0, u = x - i, v = y - j, o = j * N + i;
+    const gx = (H[o + 1] - H[o]) * (1 - v) + (H[o + N + 1] - H[o + N]) * v, gy = (H[o + N] - H[o]) * (1 - u) + (H[o + N + 1] - H[o + 1]) * u;
+    const h = H[o] * (1 - u) * (1 - v) + H[o + 1] * u * (1 - v) + H[o + N] * (1 - u) * v + H[o + N + 1] * u * v;
+    dx = dx * 0.08 - gx * 0.92; dy = dy * 0.08 - gy * 0.92; const l = Math.hypot(dx, dy); if (l < 1e-5) break; dx /= l; dy /= l;
+    const nx = x + dx, ny = y + dy; if (nx < 1 || ny < 1 || nx > N - 3 || ny > N - 3) break;
+    const a = nx | 0, b = ny | 0, s = nx - a, t = ny - b, q = b * N + a;
+    const h2 = H[q] * (1 - s) * (1 - t) + H[q + 1] * s * (1 - t) + H[q + N] * (1 - s) * t + H[q + N + 1] * s * t, dh = h2 - h;
+    const cap = Math.max(-dh, 0.02) * sp * wa * 5;
+    let c; if (sed > cap || dh > 0) { c = dh > 0 ? Math.min(dh, sed) : (sed - cap) * 0.12; sed -= c; } else { c = -Math.min((cap - sed) * 0.22, -dh); sed -= c; }
+    H[o] += c * (1 - u) * (1 - v); H[o + 1] += c * u * (1 - v); H[o + N] += c * (1 - u) * v; H[o + N + 1] += c * u * v;
+    sp = Math.sqrt(Math.max(0, sp * sp - dh * 1.2)); wa *= 0.985; x = nx; y = ny;
+  }
+}
+for (let p = 0; p < 2; p++) { const C = H.slice(); for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const o = y * N + x; H[o] = C[o] * 0.5 + (C[o - 1] + C[o + 1] + C[o - N] + C[o + N]) * 0.125; } }
+const blur = (src, r) => { const t = new Float32Array(N * N), d = new Float32Array(N * N); for (let y = 0; y < N; y++) { let s = 0; for (let x = -r; x < N; x++) { s += src[y * N + Math.min(N - 1, x + r)]; if (x - r - 1 >= 0) s -= src[y * N + x - r - 1]; if (x >= 0) t[y * N + x] = s / (Math.min(x, r) + r + 1); } }
+  for (let x = 0; x < N; x++) { let s = 0; for (let y = -r; y < N; y++) { s += t[Math.min(N - 1, y + r) * N + x]; if (y - r - 1 >= 0) s -= t[(y - r - 1) * N + x]; if (y >= 0) d[y * N + x] = s / (Math.min(y, r) + r + 1); } } return d; };
+const B = blur(H, 14); // hollows are darker than ridges
+
+// --- light: night (moon right, high, slightly behind) and dawn (low sun, left)
+const looks = {
+  night: { L: [0.66, 0.5, 0.34], lit: [196, 214, 238], amb: [34, 52, 84], rock: 0.17, fog: [58, 84, 121], gain: 1.12 },
+  dawn: { L: [-0.74, 0.26, 0.3], lit: [255, 226, 212], amb: [92, 122, 164], rock: 0.24, fog: [168, 190, 214], gain: 1.05 },
+};
+const smp = (A, x, y) => { x = Math.min(N - 2.01, Math.max(1, x)); y = Math.min(N - 2.01, Math.max(1, y)); const i = x | 0, j = y | 0, u = x - i, v = y - j, o = j * N + i; return A[o] * (1 - u) * (1 - v) + A[o + 1] * u * (1 - v) + A[o + N] * (1 - u) * v + A[o + N + 1] * u * v; };
+function shade(look) {
+  const { L } = look, C = new Float32Array(N * N * 3), sl = Math.hypot(L[0], L[2]), sx = L[0] / sl, sy = L[2] / sl, rise = L[1] / sl;
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const o = y * N + x, h = H[o]; let nx = H[o - 1] - H[o + 1], nz = H[o - N] - H[o + N], ny = 2; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    let sh = 1; for (let s = 2, k = 0; k < 22 && sh > 0; k++, s *= 1.22) { const q = smp(H, x + sx * s, y + sy * s) - h - rise * s; if (q > 0) sh = Math.min(sh, Math.max(0, 1 - q / (0.14 * s))); }
+    const dif = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]) * sh, ao = Math.min(1.15, Math.max(0.35, 0.78 + (h - B[o]) * 0.022));
+    const snow = S((ny - 0.5 + (fbm(x / 9, y / 9, 3) - 0.45) * 0.3) * 4.2) * S((h - 8) / 26), al = look.rock + (0.95 - look.rock) * snow;
+    for (let c = 0; c < 3; c++) C[o * 3 + c] = al * (look.lit[c] * dif * 1.35 + look.amb[c] * ao * (0.55 + 0.45 * ny)) * look.gain;
+  }
+  return C;
+}
+// --- camera
+const cam = { x: 700, h: 104, f: 0.98 }, hor = 0.5;
+function layer(C, look, z0, z1, o = {}) {
+  const buf = new Float32Array(W).fill(HH), px = Buffer.alloc(W * HH * 4);
+  for (let z = z0; z < z1; z *= 1.0009) {
+    const env = S((z - 60) / 240), fall = o.lift ?? 0;
+    for (let x = 0; x < W; x++) {
+      const wx = cam.x + (x / W - 0.5) * z * (1 / cam.f) * 1.0, h0 = smp(H, wx, z) + (fbm(wx * 0.33, z * 0.33, 4) - 0.47) * 5 * S((620 - z) / 300);
+      const valley = 1 - 0.72 * Math.exp(-Math.pow((x / W - 0.56) * z / 120, 2)) * S((520 - z) / 300);
+      const h = h0 * (0.5 + 0.55 * env + 0.5 * S((z - 700) / 600)) * valley + fall;
+      const y = hor * HH + ((cam.h - h) / z) * cam.f * W * 1.0; if (y >= buf[x]) continue;
+      const f = Math.min(0.94, 1 - Math.exp(-Math.pow(z / 1000, 1.5)) + S((26 - h) / 40) * S(z / 500) * 0.55), y0 = Math.max(0, Math.floor(y)), y1 = Math.min(HH, Math.ceil(buf[x]));
+      const r = smp3(C, wx, z), gr = 1 + (fbm(wx * 0.9, z * 0.9, 4) - 0.47) * 0.75 * S((700 - z) / 500); r[0] *= gr; r[1] *= gr; r[2] *= gr;
+      for (let yy = y0; yy < y1; yy++) { const q = (yy * W + x) * 4, a = yy === y0 ? 1 - (y - y0) : 1; if (px[q + 3] === 255) continue; for (let c = 0; c < 3; c++) px[q + c] = Math.min(255, r[c] + (look.fog[c] - r[c]) * f); px[q + 3] = 255 * a; }
+      buf[x] = y;
     }
   }
-  c.getContext('2d').putImageData(im,0,0); const ridge=c.toDataURL('image/webp',.82);
-  // moon
-  const M=1000,m=document.createElement('canvas');m.width=m.height=M;const mc=m.getContext('2d'),mi=mc.createImageData(M,M);
-  const cr=[];for(let i=0;i<170;i++){const a=g(i,91)*6.283,q=Math.sqrt(g(i,17)),r=.005+.035*Math.pow(g(i,53),9);cr.push([Math.cos(a)*q,Math.sin(a)*q,r]);}
-  for(let y=0;y<M;y++)for(let x=0;x<M;x++){const u=(x-M/2)/(M/2-3),v=(y-M/2)/(M/2-3),r2=u*u+v*v,q=(y*M+x)*4;if(r2>1.01)continue;
-    const zz=Math.sqrt(Math.max(0,1-r2)),pu=u/(.45+.55*zz),pv=v/(.45+.55*zz);
-    let t=.80+.16*fbm(pu*9+3,pv*9+3,6); const mar=fbm(pu*1.5+8.2,pv*1.5+2.4,5); t-=.34*Math.min(1,Math.max(0,(mar-.44)*4));
-    for(const [cx,cy,cr0] of cr){const d=Math.hypot(u-cx,v-cy)/cr0;if(d<1.5){const sh=((u-cx)*-.7+(v-cy)*-.7)/cr0;t+=d<1?-.015+.04*-sh*d:.05*(1.5-d);}}
-    t*=.74+.26*zz; const e=Math.min(1,Math.max(0,(1-Math.sqrt(r2))*(M/2)/1.5));
-    mi.data[q]=212*t+14;mi.data[q+1]=224*t+16;mi.data[q+2]=238*t+20;mi.data[q+3]=255*e;}
-  mc.putImageData(mi,0,0); return {ridge,moon:m.toDataURL('image/webp',.86)};
-});
-for(const k in out)fs.writeFileSync(`src/assets/${k}.webp`,Buffer.from(out[k].split(',')[1],'base64')); await b.close();
+  for (let x = 0; x < W; x++) for (let yy = Math.max(1, Math.floor(buf[x])), k = 0; yy < HH; yy++, k++) { const q = (yy * W + x) * 4; if (px[q + 3] < 255 && k > 1) { for (let c = 0; c < 3; c++) px[q + c] = px[q - W * 4 + c]; px[q + 3] = 255; } }
+  return px;
+}
+const T = [0, 0, 0];
+function smp3(A, x, y) { x = Math.min(N - 2.01, Math.max(1, x)); y = Math.min(N - 2.01, Math.max(1, y)); const i = x | 0, j = y | 0, u = x - i, v = y - j, o = (j * N + i) * 3, m = N * 3; for (let c = 0; c < 3; c++) T[c] = A[o + c] * (1 - u) * (1 - v) + A[o + 3 + c] * u * (1 - v) + A[o + m + c] * (1 - u) * v + A[o + m + 3 + c] * u * v; return T; }
+const save = (px, name, q = 78) => sharp(px, { raw: { width: W, height: HH, channels: 4 } }).webp({ quality: q, alphaQuality: 90, effort: 5 }).toFile(`${OUT}/${name}.webp`);
+const t0 = Date.now();
+for (const [name, look] of Object.entries(looks)) {
+  const C = shade(look);
+  const bands = [[620, 1390], [205, 640], [150, 225]];
+  await Promise.all(bands.map(([a, b], i) => save(layer(C, look, a, b), `${name}-${i + 1}`)));
+}
+console.log('rendered in', Date.now() - t0, 'ms');

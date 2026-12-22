@@ -1,0 +1,151 @@
+---
+// A project's working model, on its own page. The rules inside are the project's own (src/lib/demos).
+import { strings } from '../lib/strings';
+
+interface Props { repo: string }
+const { repo } = Astro.props;
+const nix = [
+  { id: 'clock', line: 'time.timeZone = "Asia/Tashkent";', file: 'modules/core' },
+  { id: 'zram', line: 'zramSwap.enable = true;', file: 'modules/core' },
+  { id: 'blur', line: 'gnomeExtensions.blur-my-shell', file: 'home/desktop' },
+  { id: 'cursor', line: 'name = "Bibata-Modern-Ice";', file: 'home/desktop' },
+  { id: 'starship', line: 'programs.starship.enable = true;', file: 'home/shell' },
+  { id: 'suggest', line: 'autosuggestion.enable = true;', file: 'home/shell' },
+];
+const quiz = [
+  { q: 'The laptop is on battery. What does wallctl show?', a: ['A black screen', 'One still frame', 'The video, slower'], right: 1 },
+  { q: 'How long is the longest voice message the bot sends?', a: ['60 seconds', '5 minutes', 'As long as the file'], right: 0 },
+  { q: 'You remember a card after one day. When does AnkiFlow show it again?', a: ['Tomorrow', 'In 3 days', 'In 6 days'], right: 2 },
+  { q: 'What does AI Home compare each reading with?', a: ['A fixed limit', 'What it has learned is normal', 'Another server'], right: 1 },
+  { q: 'What turns the light in the window off?', a: ['Sunrise', 'A monitored site going down', 'The snow'], right: 1 },
+];
+---
+
+{repo === 'wallctl' && (
+<div data-demo="wallctl">
+  <div class="desk night" data-desk>
+    <canvas aria-hidden="true"></canvas>
+    <div class="desk__bar"><span data-clock></span><span data-power-label>AC</span></div>
+    <pre class="term desk__term" data-out aria-live="polite">$ wallctl.sh watch-power</pre>
+  </div>
+  <div class="controls">
+    <button type="button" class="btn" data-plug aria-pressed="false">Unplug the charger</button>
+    <p class="meta" data-say>On mains power the video plays.</p>
+  </div>
+</div>
+)}
+
+{repo === 'AI-Home' && (
+<div data-demo="AI-Home">
+  <div class="watch">
+    <canvas role="img" aria-label="CPU load of a simulated server, with the band AI Home has learned as normal"></canvas>
+    <p class="watch__score"><span data-score>0.0</span><span data-severity>OK</span></p>
+  </div>
+  <div class="controls">
+    <button type="button" class="btn" data-load>Overload the server</button>
+    <p class="meta" data-say aria-live="polite">The pale band is what the model has learned is normal. The server is simulated; the model is AI Home's own.</p>
+  </div>
+</div>
+)}
+
+{repo === 'anki-formatter' && (
+<div data-demo="anki-formatter">
+  <div class="cards">
+    <button type="button" class="card3d" data-flip title="Turn the card over">
+      <span class="card3d__in"><span class="card3d__face" data-front lang="uz">qor</span><span class="card3d__face card3d__face--back" aria-hidden="true" data-back>snow</span></span>
+    </button>
+    <div class="cards__side">
+      <p data-say aria-live="polite">Do you know this Uzbek word? Turn the card over.</p>
+      <div class="cards__grades" data-grades hidden>
+        {[[0, 'Again'], [2, 'Hard'], [3, 'Good'], [5, 'Easy']].map(([q, label]) => (
+          <button type="button" class="btn" data-q={q}>{label}<span class="meta" data-wait></span></button>
+        ))}
+      </div>
+    </div>
+  </div>
+  <div class="spacing" aria-hidden="true"><div class="spacing__line" data-line></div></div>
+</div>
+)}
+
+{repo === 'nix-flake-gnome' && (
+<div data-demo="nix-flake-gnome">
+  <p class="mb-6">Press a line to switch it off, and watch the desktop.</p>
+  <div class="nix">
+    <div class="nix__code" role="group" aria-label="Lines of the configuration; press one to switch it">
+      {nix.map((n, i) => (
+        <>
+          {n.file !== nix[i - 1]?.file && <p class="meta">{n.file}/default.nix</p>}
+          <button type="button" data-nix={n.id} aria-pressed="true"><code>{n.line}</code></button>
+        </>
+      ))}
+      <p class="nix__cmd"><code data-cmd>$ update</code></p>
+    </div>
+    <div class="gnome night" data-gnome="clock zram blur cursor starship suggest">
+      <canvas aria-hidden="true"></canvas>
+      <div class="gnome__panel"><span>Sodiq</span><span data-tashkent></span><span class="gnome__zram">zram 50%</span></div>
+      <pre class="term gnome__term"><span class="gnome__prompt"></span> k<span class="gnome__ghost">ubectl get pods</span></pre>
+      <svg class="gnome__cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5 20 13l-6.6 1.1L9.8 20z" /></svg>
+    </div>
+  </div>
+</div>
+)}
+
+{repo === 'nm2vbot' && (
+<div data-demo="nm2vbot">
+  <div class="voice">
+    <canvas data-wave aria-hidden="true"></canvas>
+    <div class="controls">
+      <button type="button" class="btn btn--primary" data-send>Send it to the bot</button>
+      <label class="btn">Use your own audio file<input type="file" accept="audio/*" class="sr-only" data-file /></label>
+      <p class="meta" data-say aria-live="polite">wind.wav, 1:34. Generated here; your own file stays in this browser too.</p>
+    </div>
+    <p class="voice__reply" data-reply hidden><span lang="uz">⚠️ Audio 60 soniyadan uzun edi. Faqat birinchi qismini yuboraman.</span><span class="meta">"The audio was longer than 60 seconds. I will send only the first part."</span></p>
+  </div>
+</div>
+)}
+
+{repo === 'wpe' && (
+<div data-demo="wpe">
+  <div class="shell night">
+    <canvas aria-hidden="true"></canvas>
+    <div class="shell__in wrap">
+      <div class="term shell__term">
+        <pre data-out aria-live="polite" tabindex="0" role="log" aria-label="Terminal output">$ wpe help
+
+BASIC COMMANDS:
+    start &lt;ID|URL&gt;    Start wallpaper
+    stop              Stop current wallpaper
+    toggle            Toggle wallpaper on/off
+    status            Show detailed status
+    fav random        Start random favorite</pre>
+        <form data-form><label class="sr-only" for="wpe-in">Type a wpe command</label><span aria-hidden="true">$</span><input id="wpe-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="wpe fav random" /></form>
+      </div>
+      <div class="shell__try">{['wpe start 1002', 'wpe status', 'wpe toggle', 'wpe fav random'].map((c) => <button type="button" class="btn" data-run={c}><code>{c}</code></button>)}</div>
+    </div>
+  </div>
+</div>
+)}
+
+{repo === 'talim' && (
+<div data-demo="talim">
+  <form class="quiz" data-quiz data-right={quiz.map((q) => q.right).join('')}>
+    {quiz.map((q, i) => (
+      <fieldset hidden={i > 0}>
+        <legend>{q.q}</legend>
+        <div>{q.a.map((a, j) => <button type="button" data-answer={j}>{a}</button>)}</div>
+      </fieldset>
+    ))}
+    <p class="meta" data-say aria-live="polite">Five questions about these projects. EduSpace gives a certificate from 80%.</p>
+    <div class="cert" data-cert hidden tabindex="-1">
+      <p>This certifies that</p>
+      <input aria-label="Your name" placeholder="your name" maxlength="40" />
+      <p>read the projects on {strings.site.name} and answered <strong data-pct></strong> of the questions.</p>
+      <p class="meta" data-date></p>
+    </div>
+    <button type="button" class="btn" data-again hidden>Try again</button>
+  </form>
+</div>
+)}
+<script>
+  import '../scripts/demos.ts';
+</script>

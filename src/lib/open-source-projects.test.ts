@@ -49,3 +49,16 @@ describe('mergeWithGitHub', () => {
     assert.equal(view.publicRepoCount, 3, 'matches the count GitHub shows on the profile');
   });
 });
+
+import { OPEN_SOURCE_PROJECTS as ALL, projectPath } from './open-source-projects';
+
+describe('project pages', () => {
+  it('gives every project its own address and a complete study', () => {
+    const paths = ALL.map(projectPath);
+    assert.equal(new Set(paths).size, paths.length);
+    for (const p of ALL) {
+      assert.match(projectPath(p), /^\/projects\/[a-z0-9-]+$/);
+      assert.ok(p.study?.problem && p.study.limit && p.study.steps.length >= 3, `${p.repo} needs a full study`);
+    }
+  });
+});

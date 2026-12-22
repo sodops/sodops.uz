@@ -1,3 +1,4 @@
+import { OPEN_SOURCE_PROJECTS, projectPath } from '../lib/open-source-projects';
 import type { APIRoute } from 'astro';
 import { getPublishedPosts } from '../lib/db';
 import { getCollection } from 'astro:content';
@@ -56,6 +57,7 @@ export const GET: APIRoute = async ({ locals }) => {
     { loc: `${baseUrl}/`, priority: '1.0' },
     { loc: `${baseUrl}/blog`, priority: '0.8' },
     { loc: `${baseUrl}/projects`, priority: '0.8' },
+    ...OPEN_SOURCE_PROJECTS.map((p) => ({ loc: `${baseUrl}${projectPath(p)}`, priority: '0.7' })),
     { loc: `${baseUrl}/uses`, priority: '0.5' },
     { loc: `${baseUrl}/now`, priority: '0.5' },
   ];
