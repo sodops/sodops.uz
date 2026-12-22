@@ -3,19 +3,19 @@ import AxeBuilder from '@axe-core/playwright';
 
 const ROUTES = ['/', '/blog', '/projects', '/uses', '/now', '/404'];
 
-// The home hero enters once on load (the taste-skill motion layer fades its words in over ~1.1s);
-// axe must measure the page at rest, not a half-faded frame.
+// The scene is cut once on load; measure the page at rest.
 async function settled(page: import('@playwright/test').Page) {
   await page.waitForFunction(() => {
-    const hero = document.querySelector('.hero[data-enter]');
-    return !hero || hero.classList.contains('is-entered');
+    const scene = document.querySelector('.scene');
+    return !scene || scene.classList.contains('is-cut');
   });
   await page.waitForTimeout(400);
 }
 
 test.describe('A11y: Axe-Core WCAG AA Compliance', () => {
   for (const route of ROUTES) {
-    test(`axe audit on ${route} (Desktop)`, async ({ page }) => {
+    test(`axe audit on ${route} (Desktop, day theme)`, async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('theme', 'light'));
       await page.goto(route);
       await page.waitForLoadState('domcontentloaded');
       await settled(page);
@@ -34,9 +34,8 @@ test.describe('A11y: Axe-Core WCAG AA Compliance', () => {
       ).toEqual([]);
     });
 
-    test(`axe audit on ${route} (Mobile 360px Dark Mode)`, async ({ page }) => {
+    test(`axe audit on ${route} (Mobile 360px, night theme)`, async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
-      await page.emulateMedia({ colorScheme: 'dark' });
       await page.goto(route);
       await page.waitForLoadState('domcontentloaded');
       await settled(page);

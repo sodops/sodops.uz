@@ -1,0 +1,28 @@
+---
+// The night scene: moon and mountains (drawn by scripts/render-scene.mjs) split by one cut.
+import moon from '../assets/moon.webp';
+import ridge from '../assets/ridge.webp';
+---
+
+<section class="scene night">
+  {
+    ['up', 'down'].map((side) => (
+      <div class={`scene__half scene__half--${side}`} aria-hidden="true">
+        <div class="scene__halo" />
+        <img class="scene__moon" src={moon.src} alt="" width="1000" height="1000" />
+        <img class="scene__ridge" src={ridge.src} alt="" width="2400" height="1100" />
+        <div class="scene__ground" />
+      </div>
+    ))
+  }
+  <div class="scene__seam" aria-hidden="true"></div>
+  <canvas aria-hidden="true"></canvas>
+  <div class="scene__say wrap">
+    <slot />
+    <div class="scene__foot">
+      <div><slot name="foot" /></div>
+      <div><span data-snow-note></span><button type="button" class="link cursor-pointer" data-snow hidden></button></div>
+    </div>
+  </div>
+</section>
+<script is:inline src="/scene.js" defer></script>

@@ -4,8 +4,8 @@ import { assertNoHorizontalOverflow } from './test-helper';
 test.describe('UI/UX refresh regressions', () => {
   test('homepage offers primary portfolio and contact actions', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('link', { name: /View projects/i })).toBeVisible();
-    await expect(page.locator('main').getByRole('link', { name: 'Get in touch' })).toHaveAttribute('href', 'mailto:me@sodops.uz');
+    await expect(page.locator('main').getByRole('link', { name: /wallctl/ })).toHaveAttribute('href', 'https://github.com/sodops/wallctl');
+    await expect(page.locator('main').getByRole('link', { name: 'me@sodops.uz' })).toHaveAttribute('href', 'mailto:me@sodops.uz');
   });
 
   test('published pages are free from placeholder copy', async ({ page }) => {

@@ -44,198 +44,95 @@ const openSource = mergeWithGitHub(OPEN_SOURCE_PROJECTS, githubRepos);
 const activeProjects = projects.filter(
   (p) => p.status !== 'paused' && p.current_status !== 'paused' && (p as any).enabled !== 0
 );
-const totalServices = activeProjects.length;
-const downServices = activeProjects.filter((p) => p.current_status === 'down').length;
-const degradedServices = activeProjects.filter((p) => p.current_status === 'degraded').length;
-
 const overallStatus = dbError
   ? 'unknown'
   : aggregateMonitoringStatus(activeProjects.map((p) => p.current_status));
-
-const projectsWithHistory = activeProjects.filter(
-  (p) => p.has_history && p.uptime_percentage_30d !== null
-);
-const avgUptime =
-  projectsWithHistory.length > 0
-    ? (
-        projectsWithHistory.reduce((acc, p) => acc + (p.uptime_percentage_30d ?? 0), 0) /
-        projectsWithHistory.length
-      ).toFixed(2)
-    : null;
 ---
 
 <BaseLayout
   title={getSiteCopy(Astro.locals,'projects.title')}
   description={getSiteCopy(Astro.locals,'projects.description')}
 >
-  <div class="wrap">
-    <header class="page-head" data-enter>
-      <h1 class="page-title">
-        <span data-edit-key="projects.title">{getSiteCopy(Astro.locals,'projects.title')}</span>
-      </h1>
-      <p class="lede max-w-2xl">
-        <span data-edit-key="projects.description">{getSiteCopy(Astro.locals,'projects.description')}</span>
-      </p>
+  <div class="wrap pb-20 sm:pb-28">
+    <header class="page-head">
+      <h1 class="page-title" data-edit-key="projects.title">{getSiteCopy(Astro.locals,'projects.title')}</h1>
+      <p data-edit-key="projects.description">{getSiteCopy(Astro.locals,'projects.description')}</p>
     </header>
 
-    <!-- Global platform status -->
-    <section class="py-10 sm:py-12" aria-label="Platform status">
-      {
-        dbError && (
-          <div class="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
-            <strong>Warning:</strong> {dbError}
-          </div>
-        )
-      }
-      <div class="card grid overflow-hidden sm:grid-cols-[1.6fr_1fr_1fr_1fr]">
-        <div class="flex items-center gap-3 p-5 sm:p-6">
-          <span
-            class:list={[
-              'dot',
-              overallStatus === 'up' && 'is-up pulse',
-              overallStatus === 'degraded' && 'is-degraded',
-              overallStatus === 'down' && 'is-down',
-            ]}
-            aria-hidden="true"
-          />
-          <span class="text-lg font-semibold tracking-tight text-ink">
-            {overallStatus === 'unknown' && 'Monitoring Status Unavailable'}
-            {overallStatus === 'up' && 'All Systems Operational'}
-            {overallStatus === 'degraded' && 'Partial System Degradation'}
-            {overallStatus === 'down' && 'Service Outage Detected'}
-          </span>
-        </div>
-        <div class="border-t border-line p-5 sm:border-t-0 sm:border-l sm:p-6">
-          <p class="meta">Monitored endpoints</p>
-          <p class="mt-1 text-2xl font-semibold tracking-tight text-ink">{dbError ? '—' : totalServices}</p>
-        </div>
-        <div class="border-t border-line p-5 sm:border-t-0 sm:border-l sm:p-6">
-          <p class="meta">Avg 30-day uptime</p>
-          <p class="mt-1 text-2xl font-semibold tracking-tight text-ink">{avgUptime ? `${avgUptime}%` : '—'}</p>
-          {!avgUptime && !dbError && <p class="meta mt-1">Awaiting initial checks</p>}
-        </div>
-        <div class="border-t border-line p-5 sm:border-t-0 sm:border-l sm:p-6">
-          <p class="meta">Check interval</p>
-          <p class="mt-1 text-2xl font-semibold tracking-tight text-ink">5 min</p>
-        </div>
-      </div>
+    <!-- Open source repositories (not monitored) -->
+    <section aria-label={strings.projects.openSourceTitle}>
+      <ul>
+        {openSource.projects.map((project) => (
+          <li class="row grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
+            <h2 class="section-title">
+              <a href={repoUrl(project)} class="hover:underline decoration-1 underline-offset-[0.2em]">{project.name}</a>
+            </h2>
+            <div class="space-y-3">
+              <p class="max-w-xl">{project.description}</p>
+              <p class="meta">
+                {project.tags.join(', ')}
+                {project.live && project.live.stars > 0 && `. ${project.live.stars} ${project.live.stars === 1 ? 'star' : 'stars'} on GitHub`}
+                {project.live?.archived && `. ${strings.projects.repoArchived}`}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p class="border-t border-line pt-6">
+        <a href={`https://github.com/${GITHUB_USER}?tab=repositories`} class="link">
+          {openSource.publicRepoCount
+            ? strings.projects.allReposCount.replace('{count}', String(openSource.publicRepoCount))
+            : strings.projects.allRepos}
+        </a>
+      </p>
     </section>
 
-    <!-- Monitored projects -->
-    <section class="space-y-4 pb-16 sm:pb-20" aria-label="Monitored projects">
+    <!-- Monitored sites -->
+    <section class="pt-24 sm:pt-32" aria-labelledby="status-h">
+      <h2 id="status-h" class="page-title">
+        {overallStatus === 'unknown' && 'No recent monitoring data'}
+        {overallStatus === 'up' && 'Everything is up'}
+        {overallStatus === 'degraded' && 'Something is slow or failing'}
+        {overallStatus === 'down' && 'Something is down'}
+      </h2>
+      <p class="mt-5 mb-12 max-w-xl text-lg text-muted">
+        A Cloudflare Worker requests each site every five minutes and stores the answer. Each line below is one of the last
+        30 days. The longer the line, the slower the answer.
+      </p>
       {
         projects.length === 0 ? (
-          <p class="card py-12 text-center text-sm text-muted">
-            {dbError ? 'Projects are temporarily unavailable. Please try again shortly.' : 'No projects published yet.'}
+          <p class="row text-muted">
+            {dbError ? 'The database cannot be reached right now. Try again in a few minutes.' : 'No monitored sites yet.'}
           </p>
         ) : (
           projects.map((project) => (
-            <article class="card overflow-hidden">
-              <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1fr_17rem] lg:gap-10">
-                <div class="min-w-0 space-y-4">
-                  <div class="flex flex-wrap items-center gap-3">
-                    <StatusPill status={project.current_status} />
-                    {project.latest_metadata && project.check_type === 'minecraft' && project.current_status !== 'paused' && (() => {
-                      try {
-                        const meta = JSON.parse(project.latest_metadata);
-                        return meta.error ? (
-                          <span class="chip">Status: {meta.error}</span>
-                        ) : (
-                          <span class="chip">{meta.players_online ?? 0}/{meta.players_max ?? 0} online, {meta.version || 'Minecraft'}</span>
-                        );
-                      } catch {
-                        return null;
-                      }
-                    })()}
-                  </div>
-                  <h2 class="text-2xl font-semibold tracking-tight text-ink">
-                    <a
-                      href={project.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Visit ${project.name}`}
-                      class="group inline transition-colors hover:text-accent-ink dark:hover:text-accent"
-                    >
-                      <span data-project-id={project.id} data-project-field="name">{project.name}</span>
-                      <span aria-hidden="true" class="ml-2 inline-block text-base text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">&#8599;</span>
-                    </a>
-                  </h2>
-                  <p class="max-w-2xl leading-relaxed text-ink-2" data-project-id={project.id} data-project-field="description">
-                    {project.description}
-                  </p>
-                  <div class="flex flex-wrap gap-1.5">
-                    {project.tech_tags.map((tag) => <span class="chip">{tag}</span>)}
-                  </div>
-                </div>
-
-                <dl class="grid grid-cols-2 gap-x-6 gap-y-4 self-start rounded-xl border border-line bg-sunken/60 p-4 text-sm lg:grid-cols-1">
-                  {project.current_status === 'paused' ? (
-                    <div class="col-span-2 lg:col-span-1">
-                      <dt class="meta">Status</dt>
-                      <dd class="mt-0.5 font-medium text-ink">Coming soon</dd>
-                    </div>
-                  ) : (
-                    <>
-                      <div>
-                        <dt class="meta">{strings.projects.uptime30d}</dt>
-                        <dd class="mt-0.5 font-medium text-ink">
-                          {project.has_history && project.uptime_percentage_30d !== null ? `${project.uptime_percentage_30d}%` : 'No data yet'}
-                        </dd>
-                      </div>
-                      {project.latest_latency_ms ? (
-                        <div>
-                          <dt class="meta">{strings.projects.latency}</dt>
-                          <dd class="mt-0.5 font-medium text-ink">{project.latest_latency_ms} ms</dd>
-                        </div>
-                      ) : null}
-                      <div class="col-span-2 lg:col-span-1">
-                        <dt class="meta">Last checked</dt>
-                        <dd class="mt-0.5 text-ink-2">
-                          {formatLastChecked(project.latest_check_at)}
-                          {project.current_status === 'unknown' && <span class="block text-xs text-muted">Latest monitoring data is unavailable or stale.</span>}
-                        </dd>
-                      </div>
-                    </>
-                  )}
-                  {project.repo_url && (
-                    <div class="col-span-2 lg:col-span-1">
-                      <dt class="sr-only">{strings.projects.viewSource}</dt>
-                      <dd><a
-                        href={project.repo_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="link text-sm"
-                        title={strings.projects.viewSource}
-                        aria-label={`View source code for ${project.name}`}
-                      >
-                        Source
-                      </a></dd>
-                    </div>
-                  )}
-                </dl>
+            <article class="row grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
+              <div class="space-y-3">
+                <h3 class="section-title">
+                  <a href={project.url} class="hover:underline decoration-1 underline-offset-[0.2em]" data-project-id={project.id} data-project-field="name">{project.name}</a>
+                </h3>
+                <p class="max-w-xl text-muted" data-project-id={project.id} data-project-field="description">{project.description}</p>
+                {project.repo_url && <a href={project.repo_url} class="link meta" aria-label={`Source code of ${project.name}`}>{strings.projects.viewSource}</a>}
               </div>
-
-              <div class="border-t border-line bg-sunken/40 px-5 py-4 sm:px-7">
-                {project.current_status === 'paused' ? (
-                  <p class="meta flex flex-wrap justify-between gap-2">
-                    <span>Status: Coming soon</span>
-                    <span>Scheduled checks paused</span>
-                  </p>
-                ) : project.has_history ? (
-                  <div class="space-y-2">
-                    <UptimeBars history={project.uptime_history_30d} />
-                    <p class="meta flex flex-wrap items-center justify-between gap-2">
-                      <span>30 days ago</span>
-                      <span class="max-sm:hidden">Checked every 5m via Cloudflare Cron</span>
-                      <span>Today</span>
-                    </p>
-                  </div>
-                ) : (
-                  <p class="meta flex flex-wrap justify-between gap-2">
-                    <span>Uptime history: No data yet</span>
-                    <span>Awaiting scheduled cron checks</span>
-                  </p>
-                )}
+              <div class="space-y-4">
+                {project.current_status !== 'paused' && project.has_history && <UptimeBars history={project.uptime_history_30d} />}
+                <p>
+                  <StatusPill status={project.current_status} />{project.current_status === 'paused' ? '. It is not being checked.' : (
+                    <span class="text-muted">
+                      {project.has_history && project.uptime_percentage_30d !== null && `, ${project.uptime_percentage_30d}% over 30 days`}
+                      {project.latest_latency_ms ? `, answered in ${project.latest_latency_ms} ms` : ''}
+                      <span class="meta block">Last checked {formatLastChecked(project.latest_check_at)}</span>
+                    </span>
+                  )}
+                </p>
+                {project.latest_metadata && project.check_type === 'minecraft' && project.current_status !== 'paused' && (() => {
+                  try {
+                    const meta = JSON.parse(project.latest_metadata);
+                    return <p class="meta">{meta.error ? `Error: ${meta.error}` : `${meta.players_online ?? 0} of ${meta.players_max ?? 0} players online, ${meta.version || 'Minecraft'}`}</p>;
+                  } catch {
+                    return null;
+                  }
+                })()}
               </div>
             </article>
           ))
@@ -243,69 +140,4 @@ const avgUptime =
       }
     </section>
   </div>
-
-  <!-- Open source repositories (not monitored) -->
-  <section aria-labelledby="open-source-heading" class="border-t border-line bg-surface/50">
-    <div class="wrap py-16 sm:py-20">
-      <div class="section-head section-head--row">
-        <div class="space-y-2">
-          <h2 id="open-source-heading" class="section-title">{strings.projects.openSourceTitle}</h2>
-          <p class="max-w-xl text-muted">{strings.projects.openSourceDescription}</p>
-        </div>
-        <a
-          href={`https://github.com/${GITHUB_USER}?tab=repositories`}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="link text-sm"
-        >
-          {openSource.publicRepoCount
-            ? strings.projects.allReposCount.replace('{count}', String(openSource.publicRepoCount))
-            : strings.projects.allRepos}
-        </a>
-      </div>
-      <ul class="grid gap-4 md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2">
-        {openSource.projects.map((project) => (
-          <li>
-            <a href={repoUrl(project)} target="_blank" rel="noopener noreferrer" class="card group flex h-full flex-col gap-4 p-5 sm:p-6">
-              <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h3 class="text-lg font-semibold tracking-tight text-ink transition-colors group-hover:text-accent-ink dark:group-hover:text-accent">
-                  {project.name}
-                </h3>
-                <span class="meta">
-                  {GITHUB_USER}/{project.repo}
-                  {project.live && project.live.stars > 0 && (
-                    <span class="ml-2" title={strings.projects.repoStars}>
-                      <span aria-hidden="true">★</span> {project.live.stars}<span class="sr-only"> {strings.projects.repoStars}</span>
-                    </span>
-                  )}
-                </span>
-              </div>
-              <p class="text-sm leading-relaxed text-muted">{project.description}</p>
-              <div class="mt-auto flex flex-wrap gap-1.5">
-                {project.live?.archived && (
-                  <span class="chip border-amber-300 text-amber-800 dark:border-amber-800 dark:text-amber-300">{strings.projects.repoArchived}</span>
-                )}
-                {project.tags.map((tag) => <span class="chip">{tag}</span>)}
-              </div>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  </section>
-
-  <!-- How the monitoring works -->
-  <section class="wrap py-16 sm:py-20" aria-labelledby="monitoring-heading">
-    <div class="grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
-      <h2 id="monitoring-heading" class="section-title">How this monitoring works</h2>
-      <div class="space-y-4 leading-relaxed text-ink-2">
-        <p>
-          Status checks run automatically every 5 minutes in a Cloudflare Worker via Cron Triggers
-          (<code class="whitespace-nowrap rounded bg-sunken px-1.5 py-0.5 text-[0.8em] text-ink">*/5 * * * *</code>). Pings are dispatched
-          concurrently to project health targets, and round-trip latencies are stored in Cloudflare D1.
-        </p>
-        <p class="text-muted">Public pages serve edge-cached aggregated metrics with zero runtime overhead.</p>
-      </div>
-    </div>
-  </section>
 </BaseLayout>

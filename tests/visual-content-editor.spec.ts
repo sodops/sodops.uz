@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 test.describe('Visual content editor security and rendering', () => {
   test('unauthenticated visitors never receive active pencil controls', async ({ page }) => {
     await page.goto('/?edit=1');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText("Hi, I'm Sodiq");
-    await expect(page.locator('[data-edit-key="home.greeting"]')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText("I run servers");
+    await expect(page.locator('[data-edit-key="home.headline"]')).toBeVisible();
     await expect(page.locator('.visual-editor-pencil')).toHaveCount(0);
     const api = await page.request.get('/api/admin/content');
     expect([401,403]).toContain(api.status());
@@ -12,7 +12,7 @@ test.describe('Visual content editor security and rendering', () => {
 
   test('site pages contain editable slots without exposing editing buttons publicly', async ({ page }) => {
     const pages: Array<[string,string]> = [
-      ['/', 'home.greeting'],
+      ['/', 'home.headline'],
       ['/uses', 'uses.cloud.0.name'],
       ['/now', 'now.engineering.body'],
       ['/projects', 'projects.description'],
@@ -28,7 +28,7 @@ test.describe('Visual content editor security and rendering', () => {
   test('admin endpoints reject unauthorized PUT and invalid origin', async ({ page }) => {
     const response = await page.request.put('/api/admin/content', {
       headers: {'Origin':'https://evil.example','Content-Type':'application/json'},
-      data: {key:'home.greeting',value:'attacker'},
+      data: {key:'home.headline',value:'attacker'},
     });
     expect([401,403]).toContain(response.status());
   });
@@ -39,7 +39,7 @@ test.describe('Visual content editor security and rendering', () => {
         await route.fulfill({
           status: 200, contentType: 'application/json',
           body: JSON.stringify({
-            defaults: {'home.greeting': "Hi, I'm Sodiq."},
+            defaults: {'home.headline': 'I run servers and build tools for Linux.'},
             overrides: {},
           }),
         });
@@ -57,17 +57,17 @@ test.describe('Visual content editor security and rendering', () => {
     });
 
     await page.goto('/?edit=1');
-    const pencil = page.getByRole('button', { name: 'Edit home.greeting' });
+    const pencil = page.getByRole('button', { name: 'Edit home.headline' });
     await expect(pencil).toBeVisible();
     await pencil.click();
-    const dialog = page.getByRole('dialog', { name: 'Edit home.greeting' });
+    const dialog = page.getByRole('dialog', { name: 'Edit home.headline' });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole('textbox', {name:'New text for home.greeting'}).fill('Hello from visual CMS');
+    await dialog.getByRole('textbox', {name:'New text for home.headline'}).fill('Hello from visual CMS');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
 
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('heading', {level:1})).toContainText('Hello from visual CMS');
-    expect(saved).toEqual({key:'home.greeting',value:'Hello from visual CMS'});
+    expect(saved).toEqual({key:'home.headline',value:'Hello from visual CMS'});
   });
 
 });

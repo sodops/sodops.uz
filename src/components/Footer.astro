@@ -1,73 +1,17 @@
 ---
 import { strings } from '../lib/strings';
 import { getSiteCopy } from '../lib/site-content';
-
-interface Props {
-  /** The home page ends on the close (footer-statement + close-word, one screen). */
-  close?: boolean;
-}
-const { close = false } = Astro.props;
-
-const currentYear = new Date().getFullYear();
-const siteLinks = [
-  { href: '/blog', label: strings.nav.blog },
-  { href: '/projects', label: strings.nav.projects },
-  { href: '/uses', label: strings.nav.uses },
-  { href: '/now', label: strings.nav.now },
-];
 ---
 
-<footer
-  class:list={['footer', 'footer--statement', close && 'closing']}
-  id="contact"
-  aria-labelledby={close ? 'close-h' : undefined}
->
-  <div class="wrap">
-    {
-      close && (
-        <div class="closing__cta close--word">
-          <div class="section-head--split">
-            <div>
-              <h2 id="close-h">Write to me about infrastructure work</h2>
-              <p class="t-lead">Email is the quickest way to reach me.</p>
-            </div>
-            <a class="btn btn--primary" href={`mailto:${strings.site.email}`}>
-              {getSiteCopy(Astro.locals, 'home.contactCta')}
-            </a>
-          </div>
-          <p class="close__word" aria-hidden="true">sodops</p>
-        </div>
-      )
-    }
-    <div class="closing__links">
-      <div class="grid">
-        <div class="span-6 stack-4">
-          {!close && (
-            <a class="nav__logo" href="/">
-              <span class="mark" data-mark="arc" aria-hidden="true"></span>sodops
-            </a>
-          )}
-          <p class="footer__lede">{strings.site.description}</p>
-        </div>
-        <nav class="span-3 footer__col" aria-label="Footer: site">
-          <p class="footer__h">Site</p>
-          <ul>{siteLinks.map((item) => <li><a href={item.href}>{item.label}</a></li>)}</ul>
-        </nav>
-        <nav class="span-3 footer__col" aria-label="Footer: elsewhere">
-          <p class="footer__h">Elsewhere</p>
-          <ul>
-            <li>
-              <a id="contact-email" href={`mailto:${strings.site.email}`}>{strings.site.email}</a>
-            </li>
-            <li><a href={strings.site.github} target="_blank" rel="noopener noreferrer">GitHub</a></li>
-            <li><a href="/feed.xml">{strings.nav.rss}</a></li>
-          </ul>
-        </nav>
-      </div>
-      <div class="footer__legal">
-        <span>&copy; {currentYear} Sodiq &nbsp; <span data-edit-key="footer.license">{getSiteCopy(Astro.locals, 'footer.license')}</span></span>
-        <a class="credits" href="/icons/icons-credits.json">Logos via gilbarbara/logos (CC0)</a>
-      </div>
-    </div>
+<footer class="wrap border-t border-line py-14 sm:py-20" id="contact">
+  <p class="section-title">
+    Write to me at <a id="contact-email" class="link" href={`mailto:${strings.site.email}`}>{strings.site.email}</a>
+  </p>
+  <div class="meta mt-8 flex flex-wrap items-center gap-x-8 gap-y-1">
+    <a class="link inline-flex min-h-11 items-center" href={strings.site.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a class="link inline-flex min-h-11 items-center" href="/feed.xml">{strings.nav.rss}</a>
+    <span class="sm:ml-auto">
+      &copy; {new Date().getUTCFullYear()} Sodiq, <span data-edit-key="footer.license">{getSiteCopy(Astro.locals, 'footer.license')}</span>
+    </span>
   </div>
 </footer>

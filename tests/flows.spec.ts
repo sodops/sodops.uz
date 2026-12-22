@@ -7,7 +7,7 @@ test.describe('Playwright User Flows & Micro-Interactions', () => {
 
     // 1. Home
     await page.goto('/');
-    await expect(page.locator('h1')).toContainText('Sodiq');
+    await expect(page.locator('h1')).toContainText('servers');
 
     // 2. Navigate to Blog
     await page.click('nav a[href="/blog"]');

@@ -157,7 +157,7 @@ const schemaOrgArticle = {
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" set:html={JSON.stringify(schemaOrgArticle).replace(/</g, '\\u003c')} />
 
-  <article class="wrap"><div class="wrap-prose space-y-8 pb-16 pt-10 sm:pb-24 sm:pt-14">
+  <article class="wrap pb-20 pt-6 sm:pb-28"><div class="mx-auto max-w-[46rem] space-y-10">
     <!-- Back Navigation -->
     <div>
       <a
@@ -169,7 +169,7 @@ const schemaOrgArticle = {
     </div>
 
     <!-- Post Header -->
-    <header class="space-y-5 border-b border-line pb-8" data-enter>
+    <header class="space-y-5">
       <h1 class="page-title">
         <span data-post-id={postId || undefined}>{postTitle}</span>
       </h1>
@@ -201,9 +201,9 @@ const schemaOrgArticle = {
       tocHeadings.length >= 2 && (
         <nav
           aria-label="Table of contents"
-          class="card p-5 text-sm"
+          class="border-y border-line py-5"
         >
-          <div class="eyebrow mb-3">
+          <div class="mb-2 font-semibold">
             {strings.blog.tableOfContents}
           </div>
           <ul class="space-y-1.5">
@@ -224,11 +224,11 @@ const schemaOrgArticle = {
 
     <!-- Post Body (Pre-rendered content_html served with zero runtime Shiki overhead) -->
     <div
-      class="prose prose-neutral dark:prose-invert max-w-none text-base sm:text-[1.0625rem] leading-relaxed
-        prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-ink prose-p:text-ink-2 prose-li:text-ink-2 prose-strong:text-ink
+      class="prose prose-neutral dark:prose-invert max-w-none text-[1.0625rem] sm:text-lg leading-relaxed
+        prose-headings:text-ink prose-p:text-ink-2 prose-li:text-ink-2 prose-strong:text-ink
         prose-a:text-accent-ink dark:prose-a:text-accent prose-a:underline prose-a:underline-offset-2 prose-a:decoration-accent/40 hover:prose-a:decoration-accent
         prose-code:font-mono prose-code:text-[13px] prose-code:before:content-none prose-code:after:content-none
-        prose-pre:bg-surface prose-pre:border prose-pre:border-line prose-pre:rounded-xl"
+        prose-pre:bg-surface prose-pre:border prose-pre:border-line prose-pre:rounded-none"
     >
       {Content ? <Content /> : <Fragment set:html={contentHtml} />}
     </div>
@@ -244,7 +244,7 @@ const schemaOrgArticle = {
         <button
           type="button"
           id="share-btn"
-          class="btn btn--secondary btn--sm"
+          class="btn"
         >
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -275,7 +275,7 @@ const schemaOrgArticle = {
         prevPostLink ? (
           <a
             href={`/blog/${prevPostLink.slug}`}
-            class="card group flex flex-col justify-between p-4"
+            class="group flex flex-col border-t border-line pt-4"
           >
             <span class="meta mb-1">
               {strings.blog.prevPost}
@@ -293,7 +293,7 @@ const schemaOrgArticle = {
         nextPostLink && (
           <a
             href={`/blog/${nextPostLink.slug}`}
-            class="card group flex flex-col justify-between p-4 text-right sm:col-start-2"
+            class="group flex flex-col border-t border-line pt-4 text-right sm:col-start-2"
           >
             <span class="meta mb-1">
               {strings.blog.nextPost}

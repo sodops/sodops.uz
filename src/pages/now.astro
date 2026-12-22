@@ -1,54 +1,35 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { strings } from '../lib/strings';
-import { getSiteCopy } from '../lib/site-content';
+import { getSiteCopy, type SiteCopyKey } from '../lib/site-content';
 
 export const prerender = false;
 Astro.cache.set({ maxAge: 3600, swr: 86400, tags: ['pages'] });
 
 const lastUpdated = '2026-11-08';
+const copy = (key: SiteCopyKey) => getSiteCopy(Astro.locals, key);
+const parts = [
+  { id: 'engineering', href: '/projects' },
+  { id: 'learning', href: '/blog' },
+  { id: 'location', href: null },
+] as const;
 ---
 
-<BaseLayout title={getSiteCopy(Astro.locals,'now.title')} description={strings.now.description}>
-  <div class="wrap">
-    <header class="page-head" data-enter>
-      <p class="eyebrow flex items-center gap-2">
-        <span class="dot is-up" aria-hidden="true"></span>
-        <time datetime={lastUpdated}>{strings.now.updated}: {lastUpdated}</time>
-      </p>
-      <h1 class="page-title">
-        <span data-edit-key="now.title">{getSiteCopy(Astro.locals,'now.title')}</span>
-      </h1>
-      <p class="lede max-w-2xl">
-        <span data-edit-key="now.intro">{getSiteCopy(Astro.locals,'now.intro')}</span>
-      </p>
+<BaseLayout title={copy('now.title')} description={strings.now.description}>
+  <div class="wrap pb-20 sm:pb-28">
+    <header class="page-head">
+      <h1 class="page-title" data-edit-key="now.title">{copy('now.title')}</h1>
+      <p data-edit-key="now.intro">{copy('now.intro')}</p>
+      <time class="meta" datetime={lastUpdated}>{strings.now.updated}: {lastUpdated}</time>
     </header>
-
-    <div class="divide-y divide-line pb-16 sm:pb-24">
-      <section class="grid gap-4 py-10 sm:py-12 lg:grid-cols-[16rem_1fr] lg:gap-12">
-        <h2 class="section-title" data-edit-key="now.engineering.title">{getSiteCopy(Astro.locals,"now.engineering.title")}</h2>
-        <div class="max-w-2xl space-y-4">
-          <p class="lede" data-edit-key="now.engineering.body">{getSiteCopy(Astro.locals,'now.engineering.body')}</p>
-          <a href="/projects" class="link">
-            <span data-edit-key="now.engineering.link">{getSiteCopy(Astro.locals,'now.engineering.link')}</span>
-          </a>
+    {parts.map(({ id, href }) => (
+      <section class="row grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-12">
+        <h2 class="section-title" data-edit-key={`now.${id}.title`}>{copy(`now.${id}.title`)}</h2>
+        <div class="max-w-2xl space-y-4 text-lg">
+          <p data-edit-key={`now.${id}.body`}>{copy(`now.${id}.body`)}</p>
+          {href && <a href={href} class="link" data-edit-key={`now.${id}.link`}>{copy(`now.${id}.link` as SiteCopyKey)}</a>}
         </div>
       </section>
-
-      <section class="grid gap-4 py-10 sm:py-12 lg:grid-cols-[16rem_1fr] lg:gap-12">
-        <h2 class="section-title" data-edit-key="now.learning.title">{getSiteCopy(Astro.locals,"now.learning.title")}</h2>
-        <div class="max-w-2xl space-y-4">
-          <p class="lede" data-edit-key="now.learning.body">{getSiteCopy(Astro.locals,'now.learning.body')}</p>
-          <a href="/blog" class="link">
-            <span data-edit-key="now.learning.link">{getSiteCopy(Astro.locals,'now.learning.link')}</span>
-          </a>
-        </div>
-      </section>
-
-      <section class="grid gap-4 py-10 sm:py-12 lg:grid-cols-[16rem_1fr] lg:gap-12">
-        <h2 class="section-title" data-edit-key="now.location.title">{getSiteCopy(Astro.locals,"now.location.title")}</h2>
-        <p class="lede max-w-2xl" data-edit-key="now.location.body">{getSiteCopy(Astro.locals,'now.location.body')}</p>
-      </section>
-    </div>
+    ))}
   </div>
 </BaseLayout>

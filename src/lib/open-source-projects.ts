@@ -11,6 +11,8 @@ export interface OpenSourceProject {
   /** Display name (the README title when it differs from the repo name) */
   name: string;
   description: string;
+  /** One line for the home page */
+  short: string;
   tags: string[];
 }
 
@@ -18,10 +20,19 @@ export const GITHUB_USER = 'sodops';
 
 export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
   {
+    repo: 'wallctl',
+    name: 'wallctl',
+    description:
+      'Live video wallpapers for the niri Wayland compositor: a GTK4 / libadwaita app with tray icon, battery-aware playback and a Steam Workshop browser.',
+    short: 'Plays video as the desktop wallpaper on Linux. On battery it can hold one still frame.',
+    tags: ['Bash', 'Python', 'GTK4', 'Wayland'],
+  },
+  {
     repo: 'AI-Home',
     name: 'AI HOME',
     description:
       'Self-hosted monitoring stack for a cloud server: Prometheus, Grafana, Loki, Alertmanager and exporters, plus a local Python anomaly monitor with rule-based recommendations.',
+    short: 'Server monitoring that learns what normal looks like, then flags what is not.',
     tags: ['Prometheus', 'Grafana', 'Loki', 'Docker Compose', 'Python'],
   },
   {
@@ -29,20 +40,15 @@ export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
     name: 'AnkiFlow',
     description:
       'Flashcard learning platform built around the SM-2 spaced repetition algorithm, with Supabase authentication and cloud sync across devices.',
+    short: 'Flashcards that wait longer each time you remember them.',
     tags: ['Next.js', 'TypeScript', 'Supabase', 'PostgreSQL'],
-  },
-  {
-    repo: 'wallctl',
-    name: 'wallctl',
-    description:
-      'Live video wallpapers for the niri Wayland compositor: a GTK4 / libadwaita app with tray icon, battery-aware playback and a Steam Workshop browser.',
-    tags: ['Bash', 'Python', 'GTK4', 'Wayland'],
   },
   {
     repo: 'nix-flake-gnome',
     name: 'NixOS configuration',
     description:
       'Modular, reproducible NixOS setup managed with Nix Flakes and Home Manager: GNOME desktop, Zsh with Starship, ZRAM swap and automatic garbage collection.',
+    short: 'My whole desktop written down as code, so it can be rebuilt.',
     tags: ['Nix', 'NixOS', 'Home Manager'],
   },
   {
@@ -50,6 +56,7 @@ export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
     name: 'Audio to Voice Bot',
     description:
       'Telegram bot that converts MP3, WAV and M4A files into voice messages with FFmpeg, trims files longer than 60 seconds and keeps user statistics in MongoDB.',
+    short: 'A Telegram bot that turns an audio file into a voice message.',
     tags: ['TypeScript', 'Node.js', 'MongoDB', 'FFmpeg', 'Docker'],
   },
   {
@@ -57,6 +64,7 @@ export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
     name: 'WPE',
     description:
       'Command-line manager for linux-wallpaperengine with favorites, history, presets, performance stats and systemd autostart.',
+    short: 'Controls Wallpaper Engine on Linux from the command line.',
     tags: ['Bash', 'systemd', 'Linux'],
   },
   {
@@ -64,6 +72,7 @@ export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
     name: 'EduSpace',
     description:
       'Online learning platform: course catalog, YouTube-based video lessons, quizzes and a PDF certificate for passing with 80% or more.',
+    short: 'Video lessons, a quiz, and a certificate for passing with 80%.',
     tags: ['React', 'Vite', 'Tailwind CSS', 'Zustand'],
   },
 ];

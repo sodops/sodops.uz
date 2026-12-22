@@ -1,16 +1,7 @@
 /** Text-only, allowlisted CMS slots. All markup/layout stays in source control. */
 export const SITE_COPY = {
-  "home.greeting": "Hi, I'm Sodiq.",
-  "home.intro": "I'm a DevOps-oriented developer and AI student based in Tashkent, Uzbekistan. I build and maintain infrastructure with Docker, Kubernetes (k3s), Prometheus, Grafana, and Loki.",
-  "home.focus": "My work focuses on cloud and edge deployments, reliable automation, observability, and lightweight frontend delivery.",
-  "home.projectsCta": "View projects",
-  "home.contactCta": "Get in touch",
-  "home.nowTeaser": "Improving delivery automation, observability, and this site.",
-  "home.nowLinkText": "See what I am doing now",
-  "home.latestPosts": "Latest from the blog",
-  "home.allPosts": "All posts",
-  "home.featuredProjects": "Featured Projects",
-  "home.allProjects": "All projects",
+  "home.headline": "I run servers and build tools for Linux.",
+  "home.about": "DevOps developer and AI student in Tashkent. I work with Docker, Kubernetes, Prometheus and Cloudflare.",
   "blog.title": "Writing",
   "blog.description": "Notes on DevOps, infrastructure, edge architecture, and AI.",
   "projects.title": "Projects",

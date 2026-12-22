@@ -8,12 +8,6 @@ Astro.cache.set({ maxAge: 3600, swr: 86400, tags: ['pages'] });
 
 // Keep this list grounded in the site's public code and infrastructure.
 const copy = (key: SiteCopyKey) => getSiteCopy(Astro.locals, key);
-const icons: Record<string, string[]> = {
-  cloud: ['cloudflare-workers', 'cloudflare', 'github-actions'],
-  dev: ['astro', 'tailwindcss', 'playwright'],
-  infra: ['docker', 'prometheus', 'linux-tux'],
-};
-
 const categories = (['cloud','dev','infra'] as const).map((id) => ({
   id,
   title: copy(`uses.${id}.title`),
@@ -27,42 +21,23 @@ const categories = (['cloud','dev','infra'] as const).map((id) => ({
 ---
 
 <BaseLayout title={copy('uses.title')} description={copy('uses.description')}>
-  <div class="wrap">
-    <header class="page-head" data-enter>
-      <h1 class="page-title">
-        <span data-edit-key="uses.title">{copy('uses.title')}</span>
-      </h1>
-      <p class="lede max-w-2xl">
-        <span data-edit-key="uses.description">{copy('uses.description')}</span>
-      </p>
+  <div class="wrap pb-20 sm:pb-28">
+    <header class="page-head">
+      <h1 class="page-title" data-edit-key="uses.title">{copy('uses.title')}</h1>
+      <p data-edit-key="uses.description">{copy('uses.description')}</p>
     </header>
-
-    <div class="divide-y divide-line pb-16 sm:pb-24">
-      {categories.map((category) => (
-        <section class="grid gap-6 py-10 sm:py-12 lg:grid-cols-[16rem_1fr] lg:gap-12">
-          <div>
-            <h2 class="section-title">
-              <span data-edit-key={`uses.${category.id}.title`}>{category.title}</span>
-            </h2>
-          </div>
-          <div class="grid gap-3 sm:grid-cols-3">
-            {category.items.map((item) => {
-              const icon = icons[category.id]?.[item.index];
-              return (
-                <div class="card flex flex-col gap-3 p-5">
-                  {icon && (
-                    <span class="ic-tile ic-tile--40">
-                      <img class="ic" src={`/icons/${icon}.svg`} alt="" width="24" height="24" loading="lazy" />
-                    </span>
-                  )}
-                  <h3 class="font-semibold tracking-tight text-ink" data-edit-key={`uses.${category.id}.${item.index}.name`}>{item.name}</h3>
-                  <p class="text-sm leading-relaxed text-ink-2" data-edit-key={`uses.${category.id}.${item.index}.description`}>{item.description}</p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-    </div>
+    {categories.map((category) => (
+      <section class="row grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-12">
+        <h2 class="section-title" data-edit-key={`uses.${category.id}.title`}>{category.title}</h2>
+        <dl class="grid gap-6">
+          {category.items.map((item) => (
+            <div class="grid gap-1 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6">
+              <dt class="font-semibold" data-edit-key={`uses.${category.id}.${item.index}.name`}>{item.name}</dt>
+              <dd class="text-muted" data-edit-key={`uses.${category.id}.${item.index}.description`}>{item.description}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    ))}
   </div>
 </BaseLayout>

@@ -7,8 +7,8 @@ import { env } from 'cloudflare:workers';
 import '../styles/global.css';
 
 interface Props {
-  /** The home page ends on the close screen (footer.closing); inner pages on the plain footer. */
-  closing?: boolean;
+  /** The page opens on the full-screen scene; the header lies over it. */
+  scene?: boolean;
   title?: string;
   description?: string;
   ogImage?: string;
@@ -20,7 +20,7 @@ interface Props {
 }
 
 const {
-  closing = false,
+  scene = false,
   title = strings.site.title,
   description = strings.site.description,
   ogImage = '/og.png',
@@ -39,31 +39,11 @@ const siteIndexing = (
 ---
 
 <!doctype html>
-<!-- tasteskill deal (software): hero centred · palette graphite-safety-orange (evening grade, light
-     grade on the toggle) · type plex · radius sharp · nav-centre · footer-statement · close-word ·
-     rhythm space · buttons solid · mark arc · ground sky · moment iris-opens · no shader effect (CLAUDE.md: no WebGL) -->
-<html lang="en" data-type="software" data-radius="sharp" data-ground="sky" data-buttons="solid" data-motion>
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#eff0f1" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#18191b" media="(prefers-color-scheme: dark)" />
-    <meta name="site-kind" content="software" />
-    <meta name="page-type" content="software" />
-    <!-- The taste-skill kit (public/assets) in its own cascade layer: above Tailwind's preflight,
-         below the components and utilities of src/styles/global.css. -->
-    <style is:inline>
-      @layer theme, base, kit, components, utilities;
-      @import url('/assets/system.css') layer(kit);
-      @import url('/assets/ui/cards.css') layer(kit);
-      @import url('/assets/layout/layout.css') layer(kit);
-      @import url('/assets/icons/icon.css') layer(kit);
-      @import url('/assets/diagrams/diagram.css') layer(kit);
-    </style>
-    <!-- motion.css unlayered: every rule sits under html[data-motion] and the kit's own classes -->
-    <link rel="stylesheet" href="/assets/motion/motion.css" />
-    <link rel="modulepreload" href="/assets/moments/moments.js" />
-    <link rel="modulepreload" href="/assets/moments/lib.js" />
+    <meta name="theme-color" content="#0f1c30" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL} />
     <link
@@ -109,21 +89,15 @@ const siteIndexing = (
     <meta name="twitter:image" content={new URL(ogImage, canonicalURL)} />
 
   </head>
-  <body class:list={[closing && 'is-home']}>
-    <Header />
+  <body class:list={[scene && 'is-home']}>
+    <Header night={scene} />
 
-    <main id="main-content" class:list={[!closing && 'page']}>
+    <main id="main-content">
       <slot />
     </main>
 
-    <Footer close={closing} />
+    <Footer />
     <CommandPalette client:idle />
     <script is:inline src="/app.js" defer></script>
-    <!-- nav sheet, tabs, moments, guards: system.js; hovers, presses, hero entrance: motion.js;
-         the hero's small moments: layout.js; diagram cards: mount.js -->
-    <script is:inline type="module" src="/assets/system.js"></script>
-    <script is:inline type="module" src="/assets/motion/motion.js"></script>
-    <script is:inline type="module" src="/assets/layout/layout.js"></script>
-    <script is:inline type="module" src="/assets/diagrams/mount.js"></script>
   </body>
 </html>

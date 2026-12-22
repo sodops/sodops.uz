@@ -1,27 +1,19 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { strings } from '../lib/strings';
+import Scene from '../components/Scene.astro';
 
 export const prerender = false;
 ---
 
-<BaseLayout
-  title="404 - Page Not Found"
-  description="The page you are looking for could not be found."
->
-  <div class="wrap grid min-h-[60vh] place-items-center py-16 sm:py-24">
-    <div class="max-w-xl space-y-6 text-center" data-enter>
-      <p class="font-mono text-7xl font-medium tracking-tighter text-muted sm:text-8xl" aria-hidden="true">404</p>
-      <h1 class="page-title">Page Not Found</h1>
-      <p class="lede">The URL you requested does not exist or has been moved.</p>
-      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-        <a href="/" class="btn btn--primary">{strings.common.backHome}</a>
-        <a href="/blog" class="btn btn--secondary">Browse Blog</a>
-        <button type="button" id="error-search-trigger" class="btn btn--secondary">Search site (Ctrl+K)</button>
-      </div>
-    </div>
-  </div>
-
+<BaseLayout title="404 - Page Not Found" description="The page you are looking for could not be found." scene>
+  <Scene>
+    <h1>There is no page here.</h1>
+    <p>404. The address is wrong, or the page has moved.</p>
+    <Fragment slot="foot">
+      <a class="link" href="/">Home</a>, <a class="link" href="/blog">blog</a>, or
+      <button type="button" id="error-search-trigger" class="link cursor-pointer">search the site</button>
+    </Fragment>
+  </Scene>
   <script>
     document.getElementById('error-search-trigger')?.addEventListener('click', () => {
       (window as any).__sodopsPaletteRequested = true;

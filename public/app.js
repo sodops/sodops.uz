@@ -2,9 +2,7 @@
   function applyTheme() {
     try {
       var stored = localStorage.getItem('theme');
-      var isDark =
-        stored === 'dark' ||
-        (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      var isDark = stored !== 'light';
       if (isDark) {
         document.documentElement.classList.add('dark');
       } else {
@@ -200,41 +198,6 @@
   }
   window.__sodopsOpenPalette = requestCommandPalette;
 
-  // 7. Header gets a hairline once the page scrolls under it
-  function setupHeaderScroll() {
-    var header = document.getElementById('site-header');
-    if (!header) return;
-    var update = function () {
-      header.setAttribute('data-scrolled', String(window.scrollY > 8));
-    };
-    update();
-    if (!window.__sodopsHeaderBound) {
-      window.__sodopsHeaderBound = true;
-      window.addEventListener('scroll', function () {
-        var h = document.getElementById('site-header');
-        if (h) h.setAttribute('data-scrolled', String(window.scrollY > 8));
-      }, { passive: true });
-    }
-  }
-
-  // 8. The open phone menu covers the page, so Tab stays inside the header. The toggle comes
-  // after the menu's links in the markup: without this, Tab leaves for the covered page.
-  function setupMenuFocus() {
-    var nav = document.getElementById('site-header');
-    if (!nav || nav.dataset.focusBound) return;
-    nav.dataset.focusBound = 'true';
-    nav.addEventListener('keydown', function (e) {
-      if (e.key !== 'Tab' || !nav.classList.contains('is-open')) return;
-      var stops = Array.from(nav.querySelectorAll('a[href]:not(.skip-link), button')).filter(function (el) {
-        return el.getClientRects().length > 0;
-      });
-      var edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
-      if (document.activeElement !== edge) return;
-      e.preventDefault();
-      (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
-    });
-  }
-
   // 6. Visual content editor: only fetched when ?edit=1 is present, so regular
   // visitors never download it. Once loaded it handles later navigations itself.
   function loadContentEditorIfRequested() {
@@ -256,8 +219,6 @@
     setupBlogInteractions();
     setupReadingProgressAndToc();
     setupCommandPaletteTrigger();
-    setupHeaderScroll();
-    setupMenuFocus();
     loadContentEditorIfRequested();
   }
 

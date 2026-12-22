@@ -84,109 +84,50 @@ function formatDate(date: Date): string {
   title={selectedTag ? `${getSiteCopy(Astro.locals,'blog.title')} (#${selectedTag})` : getSiteCopy(Astro.locals,'blog.title')}
   description={getSiteCopy(Astro.locals,'blog.description')}
 >
-  <div class="wrap">
-    <header class="page-head" data-enter>
-      <p class="eyebrow">{sortedPosts.length} {sortedPosts.length === 1 ? 'post' : 'posts'}</p>
-      <h1 class="page-title">
-        <span data-edit-key="blog.title">{getSiteCopy(Astro.locals,'blog.title')}</span>
-      </h1>
-      <p class="lede max-w-2xl">
-        <span data-edit-key="blog.description">{getSiteCopy(Astro.locals,'blog.description')}</span>
-      </p>
+  <div class="wrap pb-20 sm:pb-28">
+    <header class="page-head">
+      <h1 class="page-title" data-edit-key="blog.title">{getSiteCopy(Astro.locals,'blog.title')}</h1>
+      <p data-edit-key="blog.description">{getSiteCopy(Astro.locals,'blog.description')}</p>
     </header>
 
     {
       allTags.length > 0 && (
-        <section aria-label="Filter by tag" class="border-b border-line py-6">
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <a
-              href="/blog"
-              aria-current={!selectedTag ? 'true' : undefined}
-              class:list={[
-                'inline-flex min-h-9 items-center rounded-full border px-3 transition-colors',
-                !selectedTag
-                  ? 'border-ink bg-ink text-paper'
-                  : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
-              ]}
-            >
-              all ({sortedPosts.length})
-            </a>
-            {allTags.map(([tag, count]) => {
-              const isActive = selectedTag === tag;
-              return (
-                <a
-                  href={isActive ? '/blog' : `/blog?tag=${encodeURIComponent(tag)}`}
-                  aria-current={isActive ? 'true' : undefined}
-                  class:list={[
-                    'inline-flex min-h-9 items-center rounded-full border px-3 transition-colors',
-                    isActive
-                      ? 'border-ink bg-ink text-paper'
-                      : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
-                  ]}
-                >
-                  #{tag} ({count})
-                </a>
-              );
-            })}
-          </div>
-
-        </section>
-      )
-    }
-
-    {
-      selectedTag && (
-        <p class="flex flex-wrap items-center gap-2 border-b border-line py-4 text-sm text-muted">
-          <span>
-            Filtered by tag: <strong class="text-ink">#{selectedTag}</strong>
-          </span>
-          <a href="/blog" class="link">
-            Clear filter &times;
+        <nav aria-label="Filter by tag" class="row flex flex-wrap items-center gap-x-6">
+          <a href="/blog" aria-current={!selectedTag ? 'true' : undefined} class:list={['inline-flex min-h-11 items-center', selectedTag ? 'text-muted hover:text-ink' : 'link']}>
+            All posts
           </a>
-        </p>
+          {allTags.map(([tag, count]) => (
+            <a
+              href={selectedTag === tag ? '/blog' : `/blog?tag=${encodeURIComponent(tag)}`}
+              aria-current={selectedTag === tag ? 'true' : undefined}
+              class:list={['inline-flex min-h-11 items-center', selectedTag === tag ? 'link' : 'text-muted hover:text-ink']}
+            >
+              #{tag}{count > 1 && ` (${count})`}
+            </a>
+          ))}
+        </nav>
       )
     }
 
-    <section class="pb-16 sm:pb-24" aria-label="Posts">
+    <section aria-label="Posts">
       {
         filteredPosts.length === 0 ? (
-          <p class="py-12 text-muted">
-            {selectedTag ? `No posts found for #${selectedTag}. Try another tag or clear the filter.` : strings.blog.noPostsYet}
+          <p class="row text-muted">
+            {selectedTag ? `No posts found for #${selectedTag}. Try another tag, or` : strings.blog.noPostsYet}
+            {selectedTag && <a href="/blog" class="link">clear filter</a>}
           </p>
         ) : (
-          <div class="divide-y divide-line">
-            {filteredPosts.map((post) => (
-              <article class="group relative grid gap-2 py-8 sm:grid-cols-[9rem_1fr_auto] sm:items-baseline sm:gap-8">
-                <time class="meta" datetime={post.published_at.toISOString()}>
-                  {formatDate(post.published_at)}
-                </time>
-                <div class="space-y-3">
-                  <h2 class="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-                    <a
-                      href={`/blog/${post.slug}`}
-                      class="transition-colors group-hover:text-accent-ink dark:group-hover:text-accent"
-                    >
-                      {post.title}
-                    </a>
-                  </h2>
-                  <p class="max-w-2xl leading-relaxed text-muted line-clamp-2">{post.excerpt}</p>
-                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 meta">
-                    <span>
-                      {post.reading_time_minutes} {strings.blog.readingTime}
-                    </span>
-                    {post.tags.map((tag) => (
-                      <a
-                        href={`/blog?tag=${encodeURIComponent(tag)}`}
-                        class="relative z-10 transition-colors hover:text-accent-ink dark:hover:text-accent"
-                      >
-                        #{tag}
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
+          filteredPosts.map((post) => (
+            <article class="row grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
+              <h2 class="section-title"><a class="hover:underline decoration-1 underline-offset-[0.2em]" href={`/blog/${post.slug}`}>{post.title}</a></h2>
+              <div class="space-y-3">
+                <p class="max-w-xl text-muted">{post.excerpt}</p>
+                <p class="meta">
+                  <time datetime={post.published_at.toISOString()}>{formatDate(post.published_at)}</time>, {post.reading_time_minutes} {strings.blog.readingTime}
+                </p>
+              </div>
+            </article>
+          ))
         )
       }
     </section>

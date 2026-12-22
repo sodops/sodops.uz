@@ -3,26 +3,15 @@ import { strings } from '../lib/strings';
 
 interface Props {
   status: 'up' | 'down' | 'degraded' | 'unknown' | 'paused' | string;
-  /** Short lower-case label for compact rows. */
-  compact?: boolean;
 }
-const { status, compact = false } = Astro.props;
+const { status } = Astro.props;
 
-const label = compact
-  ? status === 'paused'
-    ? 'coming soon'
-    : status === 'unknown'
-      ? 'no data'
-      : status
-  : status === 'up'
-    ? strings.projects.statusUp
-    : status === 'degraded'
-      ? strings.projects.statusDegraded
-      : status === 'down'
-        ? strings.projects.statusDown
-        : status === 'paused'
-          ? 'Coming soon'
-          : 'No recent data';
+const labels: Record<string, string> = {
+  up: strings.projects.statusUp,
+  degraded: strings.projects.statusDegraded,
+  down: strings.projects.statusDown,
+  paused: 'Coming soon',
+};
 ---
 
-<span class:list={['state', `is-${status}`]}>{label}</span>
+<span class:list={['state', `is-${status}`]}>{labels[status] ?? 'No recent data'}</span>

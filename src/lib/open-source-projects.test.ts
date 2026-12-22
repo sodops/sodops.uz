@@ -23,8 +23,8 @@ import { mergeWithGitHub } from './open-source-projects';
 
 describe('mergeWithGitHub', () => {
   const curated = [
-    { repo: 'wallctl', name: 'wallctl', description: 'd', tags: ['Bash'] },
-    { repo: 'AI-Home', name: 'AI HOME', description: 'd', tags: ['Python'] },
+    { repo: 'wallctl', name: 'wallctl', description: 'd', short: '', tags: ['Bash'] },
+    { repo: 'AI-Home', name: 'AI HOME', description: 'd', short: '', tags: ['Python'] },
   ];
   const repo = (name: string, extra: Partial<{ fork: boolean; stargazers_count: number }> = {}) => ({
     name,

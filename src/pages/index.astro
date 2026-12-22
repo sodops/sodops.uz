@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { strings } from '../lib/strings';
-import { getSiteCopy, type SiteCopyKey } from '../lib/site-content';
+import { getSiteCopy } from '../lib/site-content';
 
 import { getCollection } from 'astro:content';
 
@@ -14,11 +14,11 @@ export const prerender = false;
 // defaults; this call adds the home-specific tag and can override maxAge per request.
 Astro.cache.set({ maxAge: 60, swr: 300, tags: ['home', 'blog', 'projects'] });
 
-import { getPublishedPosts, getProjectsWithStatus, getRecentChecks, type ProjectWithStatus, type RecentCheck } from '../lib/db';
-import { OPEN_SOURCE_PROJECTS, GITHUB_USER, repoUrl } from '../lib/open-source-projects';
+import { getPublishedPosts, getProjectsWithStatus, type ProjectWithStatus } from '../lib/db';
+import Scene from '../components/Scene.astro';
+import Works from '../components/Works.astro';
 import StatusPill from '../components/StatusPill.astro';
 import UptimeBars from '../components/UptimeBars.astro';
-import { aggregateMonitoringStatus } from '../lib/monitoring-state';
 
 import { env } from 'cloudflare:workers';
 
@@ -63,7 +63,6 @@ const dateFormat = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'shor
 function formatDate(date: Date): string {
   return dateFormat.format(date);
 }
-const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
 
 const personJsonLd = {
   '@context': 'https://schema.org',
@@ -79,7 +78,7 @@ const personJsonLd = {
   },
 };
 
-// Live monitoring data for the hero console (same source as /projects).
+// Live monitoring data for the 30-day lines (same source as /projects).
 let monitored: ProjectWithStatus[] = [];
 if (env?.DB) {
   try {
@@ -88,318 +87,59 @@ if (env?.DB) {
     console.warn('[Home Page] D1 getProjectsWithStatus failed, using fallback:', err);
   }
 }
-type ConsoleRow = Pick<
-  ProjectWithStatus,
-  'name' | 'url' | 'current_status' | 'latest_latency_ms' | 'uptime_percentage_30d' | 'uptime_history_30d' | 'has_history'
->;
-const consoleRows: ConsoleRow[] =
-  monitored.length > 0
-    ? monitored
-    : [
-        {
-          name: 'sodops.uz',
-          url: 'https://sodops.uz',
-          current_status: 'unknown',
-          latest_latency_ms: null,
-          uptime_percentage_30d: null,
-          uptime_history_30d: [],
-          has_history: false,
-        },
-      ];
-const liveRows = consoleRows.filter((p) => p.current_status !== 'paused');
-const overall = aggregateMonitoringStatus(liveRows.map((p) => p.current_status));
-const allUp = overall === 'up';
-const overallLabel = { up: 'all up', degraded: 'degraded', down: 'outage', unknown: 'no data' }[overall];
-
-const stack = [
-  { name: 'Docker', icon: 'docker', href: 'https://www.docker.com' },
-  { name: 'Kubernetes (k3s)', icon: 'kubernetes', href: 'https://k3s.io' },
-  { name: 'Prometheus', icon: 'prometheus', href: 'https://prometheus.io' },
-  { name: 'Grafana', icon: 'grafana', href: 'https://grafana.com' },
-  { name: 'Cloudflare Workers', icon: 'cloudflare-workers', href: 'https://workers.cloudflare.com' },
-  { name: 'GitHub Actions', icon: 'github-actions', href: 'https://github.com/features/actions' },
-  { name: 'Astro', icon: 'astro', href: 'https://astro.build', ink: true },
-  { name: 'Linux', icon: 'linux-tux', href: 'https://kernel.org' },
-];
-
-// the uses page's three groups, each item with its real mark (public/icons)
-const usesGroups = [
-  { id: 'cloud', items: ['cloudflare-workers', 'cloudflare', 'github-actions'] },
-  { id: 'dev', items: ['astro', 'tailwindcss', 'playwright'] },
-  { id: 'infra', items: ['docker', 'prometheus', 'linux-tux'] },
-];
-const featured = OPEN_SOURCE_PROJECTS[0];
-// each repository's stack as real marks (public/assets/icons, fetched with the kit's icons.mjs)
-const TAG_MARKS: Record<string, string> = {
-  Prometheus: 'prometheus', Grafana: 'grafana', 'Docker Compose': 'docker', Docker: 'docker', Python: 'python',
-  'Next.js': 'nextjs', TypeScript: 'typescript', Supabase: 'supabase', PostgreSQL: 'postgres',
-  Bash: 'bash', GTK4: 'gtk', Wayland: 'wayland', Nix: 'nixos', NixOS: 'nixos', 'Home Manager': 'nixos',
-};
-const marksFor = (tags: string[]) => [...new Set(tags.map((t) => TAG_MARKS[t]).filter(Boolean))].slice(0, 3);
-const leadPost = recentPosts[0];
-const lead = liveRows[0] ?? consoleRows[0];
-const leadId = (lead as Partial<ProjectWithStatus>).id;
-// four rows: the most the hero window shows whole at 1440x900 (its foot fades out under the fold)
-const recentChecks: RecentCheck[] = env?.DB && leadId ? await getRecentChecks(env.DB, leadId, 4) : [];
-const checkTime = (ts: string) => {
-  const d = new Date(ts.includes('T') ? ts : `${ts.replace(' ', 'T')}Z`);
-  return Number.isNaN(d.getTime()) ? ts : `${timeFormat.format(d)} UTC`;
-};
-const hostOf = (url: string) => {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
-};
-const pct = (v: number | null) => (v === null ? 'no data' : `${v.toFixed(2)}%`);
-// a failed connection is stored as 0 ms: no measurement, not a fast one
-const ms = (v: number | null) => (!v ? 'no data' : `${v} ms`);
-const consoleLabel = `Live status of ${liveRows.length} monitored ${liveRows.length === 1 ? 'site' : 'sites'}: ${liveRows
-  .map((p) => `${p.name} ${p.current_status}`)
-  .join(', ')}. Checked every 5 minutes.`;
-
-// The lanes diagram of /projects' monitoring (diagrams.md, preset lanes-deploy rewritten).
-const monitorDiagram = {
-  layout: 'lanes',
-  alt: 'A cron trigger starts the Worker every five minutes; it writes the result to D1, purges the cached pages and updates the status page.',
-  curve: 'curve',
-  input: { label: 'Cron', icon: 'ui:clock', meta: '5 min' },
-  core: { label: 'Worker', icon: 'cloudflare-workers' },
-  lanes: [
-    { label: 'History', icon: 'ui:database', meta: 'D1', done: true },
-    { label: 'Purge', icon: 'cloudflare', meta: 'cache', done: true },
-    { label: 'Status', icon: 'ui:globe', meta: 'page', done: true },
-  ],
-};
+const live = monitored.filter((p) => p.current_status !== 'paused');
 ---
 
-<BaseLayout title={strings.site.title} closing>
+<BaseLayout title={strings.site.title} scene>
   <script type="application/ld+json" set:html={JSON.stringify(personJsonLd).replace(/</g, '\\u003c')} />
 
-  <!-- hero-centred (dealt): the pill, the greeting, the intro, two actions, then the live status
-       console in the lit frame (the site's own product: the monitoring it runs) -->
-  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
-    <div class="wrap">
-      <div class="hero-text">
-        <div class="hero__c">
-          <a class="pill" href="/projects">
-            <span>{allUp ? 'All monitored sites are up' : 'Live status of my sites'}</span>
-            <span class="muted">Checked every 5 minutes</span>
-          </a>
-          <h1 id="hero-h"><span data-edit-key="home.greeting">{getSiteCopy(Astro.locals, 'home.greeting')}</span><br />{strings.home.headline}</h1>
-          <p class="hero__lead" data-edit-key="home.intro">{getSiteCopy(Astro.locals, 'home.intro')}</p>
-          <div class="btn-row">
-            <a class="btn btn--primary" href={`mailto:${strings.site.email}`} data-edit-key="home.contactCta">{getSiteCopy(Astro.locals, 'home.contactCta')}</a>
-            <a class="btn btn--secondary" href="/projects" data-edit-key="home.projectsCta">{getSiteCopy(Astro.locals, 'home.projectsCta')}</a>
-          </div>
-        </div>
-        <div class="hero__window" role="img" aria-label={consoleLabel}>
-          <div class="ly-piece ui console" aria-hidden="true">
-            <div class="console__bar">
-              <img class="console__fav" src="/favicon.svg" alt="" width="16" height="16" />
-              <span class="console__title">sodops.uz / status</span>
-              <span class="console__sp"></span>
-              <span>{liveRows.length} {liveRows.length === 1 ? 'endpoint' : 'endpoints'}</span>
-              <span class:list={['state', `is-${overall}`]}>{overallLabel}</span>
-            </div>
-            <div class="console__body">
-              <div class="console__list">
-                <div class="console__cols"><span>Check</span><span>Code</span><span>Latency</span></div>
-                {
-                  recentChecks.length > 0 ? (
-                    recentChecks.map((c, i) => (
-                      <div class:list={['console__row', i === 0 && 'is-on']}>
-                        <span class:list={['state', `is-${c.status}`]}>{checkTime(c.timestamp)}</span>
-                        <span class="console__sub">{c.status_code || '-'}</span>
-                        <span class="console__sub">{c.latency_ms ? `${c.latency_ms} ms` : '-'}</span>
-                      </div>
-                    ))
-                  ) : (
-                    <div class="console__row is-on">
-                      <span class="state is-unknown">No checks yet</span>
-                      <span class="console__sub">-</span>
-                      <span class="console__sub">-</span>
-                    </div>
-                  )
-                }
-              </div>
-              <div class="console__open">
-                <div class="console__head">
-                  <b>{lead.name}</b>
-                  <span class="console__sub">{hostOf(lead.url)}</span>
-                </div>
-                <dl class="console__stats">
-                  <div><dt>30-day uptime</dt><dd>{pct(lead.uptime_percentage_30d)}</dd></div>
-                  <div><dt>Latency</dt><dd>{ms(lead.latest_latency_ms)}</dd></div>
-                  <div><dt>Interval</dt><dd>5 min</dd></div>
-                </dl>
-                <div class="console__bars">
-                  <span class="console__sub">Last 30 days</span>
-                  <UptimeBars history={lead.uptime_history_30d} />
-                </div>
-                <div class="console__sites">
-                  {
-                    consoleRows.map((p) => (
-                      <div>
-                        <span>{p.name}</span>
-                        <StatusPill status={p.current_status} compact />
-                      </div>
-                    ))
-                  }
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+  <Scene>
+    <h1 data-edit-key="home.headline">{getSiteCopy(Astro.locals, 'home.headline')}</h1>
+    <p data-edit-key="home.about">{getSiteCopy(Astro.locals, 'home.about')}</p>
+    <Fragment slot="foot">Write to me at <a class="link" href={`mailto:${strings.site.email}`}>{strings.site.email}</a></Fragment>
+  </Scene>
+
+  <section class="wrap py-20 sm:py-28" aria-labelledby="projects-h">
+    <h2 id="projects-h" class="sr-only">Projects</h2>
+    <Works />
+    <p class="border-t border-line pt-6"><a class="link" href="/projects">All projects and their status</a></p>
   </section>
 
-  <!-- writing (split-text-left): the words and what I am doing now on the left, the latest post set
-       large in the lit frame on the right -->
-  <section class="section" id="writing" aria-labelledby="writing-h">
-    <div class="wrap grid">
-      <div class="span-5 stack-5">
-        <h2 id="writing-h" data-edit-key="home.latestPosts">{getSiteCopy(Astro.locals, 'home.latestPosts')}</h2>
-        <p class="t-lead">{strings.blog.description}</p>
-        {
-          recentPosts.length > 0 && (
-            <ol class="posts">
-              {recentPosts.map((post) => (
-                <li>
-                  <a class="post-row" href={`/blog/${post.slug}`}>
-                    <time class="meta" datetime={post.published_at.toISOString()}>{formatDate(post.published_at)}</time>
-                    <span class="t-card">{post.title}</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          )
-        }
-        <div class="now-block">
-          <p class="t-card">Now</p>
-          <p data-edit-key="home.nowTeaser">{getSiteCopy(Astro.locals, 'home.nowTeaser')}</p>
-          <a class="link" href="/now" data-edit-key="home.nowLinkText">{getSiteCopy(Astro.locals, 'home.nowLinkText')}</a>
-        </div>
-        <a class="link" href="/blog" data-edit-key="home.allPosts">{getSiteCopy(Astro.locals, 'home.allPosts')}</a>
-      </div>
-      {
-        leadPost && (
-          <div class="frame frame--split frame--lit post-frame span-6 start-7" role="img" aria-label={`The latest post, ${leadPost.title}`}>
-            <div class="ui post-doc" aria-hidden="true">
-              <div class="post-doc__bar">sodops.uz/blog/{leadPost.slug}</div>
-              <div class="post-doc__in">
-                <span class="meta">{formatDate(leadPost.published_at)}</span>
-                <span class="post-doc__title">{leadPost.title}</span>
-                <span class="post-doc__x">{leadPost.excerpt}</span>
-              </div>
-            </div>
+  <section class="wrap pb-20 sm:pb-28" aria-labelledby="writing-h">
+    <h2 id="writing-h" class="section-title mb-8">Writing</h2>
+    {
+      recentPosts.map((post) => (
+        <article class="row grid gap-2 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:gap-8">
+          <div>
+            <h3 class="text-xl font-semibold"><a class="link" href={`/blog/${post.slug}`}>{post.title}</a></h3>
+            <time class="meta mt-2 block" datetime={post.published_at.toISOString()}>{formatDate(post.published_at)}</time>
           </div>
-        )
-      }
-    </div>
+          <p class="max-w-xl text-muted">{post.excerpt}</p>
+        </article>
+      ))
+    }
   </section>
 
-  <!-- open source: four public repositories -->
-  <section class="section" id="open-source" aria-labelledby="open-source-h">
-    <div class="wrap">
-      <div class="section-head section-head--row">
-        <div>
-          <h2 id="open-source-h" data-edit-key="home.featuredProjects">{getSiteCopy(Astro.locals, 'home.featuredProjects')}</h2>
-          <p>{strings.projects.openSourceDescription}</p>
-        </div>
-        <a class="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noopener noreferrer">All repositories</a>
-      </div>
-      <div class="ui ui-repos console repos-win fill">
-        <div class="console__bar">
-          <img loading="lazy" decoding="async" class="console__fav ic-ink-flip" src="/assets/icons/github.svg" alt="" width="16" height="16" />
-          <span class="console__title">github.com/{GITHUB_USER}</span>
-          <span class="console__sp"></span>
-          <span>{OPEN_SOURCE_PROJECTS.length} projects shown here</span>
-        </div>
-        <div class="repos-win__body">
-          <ul class="repos-win__list">
-            {
-              OPEN_SOURCE_PROJECTS.map((project, i) => (
-                <li>
-                  <a class:list={['repos-win__row', i === 0 && 'is-on']} href={repoUrl(project)} target="_blank" rel="noopener noreferrer">
-                    <b>{project.name}</b>
-                    <span class="console__sub">{project.tags.slice(0, 3).join(', ')}</span>
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-          <div class="repos-win__open">
-            <span class="console__sub">{GITHUB_USER}/{featured.repo}</span>
-            <h3 class="repos-win__title">{featured.name}</h3>
-            <p class="repos-win__x">{featured.description}</p>
-            <div class="repos-win__marks">
-              {marksFor(featured.tags).map((m) => (
-                <span class="ic-tile ic-tile--48"><img loading="lazy" decoding="async" class="ic" src={`/assets/icons/${m}.svg`} alt="" width="28" height="28" /></span>
-              ))}
+  {
+    live.length > 0 && (
+      <section class="wrap pb-24 sm:pb-32" aria-labelledby="watch-h">
+        <h2 id="watch-h" class="section-title">This site checks itself every five minutes</h2>
+        <p class="mt-4 mb-10 max-w-xl text-muted">Each line is one of the last 30 days. The longer the line, the slower the answer.</p>
+        <div class="grid gap-x-16 gap-y-12 md:grid-cols-2">
+          {live.map((p) => (
+            <div>
+              <UptimeBars history={p.uptime_history_30d} />
+              <p class="mt-4 flex flex-wrap justify-between gap-x-6">
+                <span>{p.name}</span>
+                <span class="text-muted">
+                  <StatusPill status={p.current_status} />
+                  {p.uptime_percentage_30d !== null && `, ${p.uptime_percentage_30d}% over 30 days`}
+                </span>
+              </p>
             </div>
-            <span class="tags">{featured.tags.map((t) => <span>{t}</span>)}</span>
-            <a class="link" href={repoUrl(featured)} target="_blank" rel="noopener noreferrer">Open {featured.name} on GitHub</a>
-          </div>
+          ))}
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- split-text-left: how the status above is measured, beside its lanes diagram -->
-  <section class="section" id="monitoring" aria-labelledby="monitoring-h">
-    <div class="wrap grid">
-      <div class="span-5 stack-5">
-        <h2 id="monitoring-h">Status checks every 5 minutes</h2>
-        <p class="t-lead">
-          A Cloudflare cron trigger starts a Worker every five minutes. It checks each site, keeps the result in D1 and
-          clears the cached pages, so the status above is normally only a few minutes old.
-        </p>
-        <ul class="facts">
-          <li>Thirty days of history per site</li>
-          <li>Paused projects are skipped</li>
-          <li>This site checks its own health endpoint</li>
-        </ul>
-        <a class="link" href="/projects" data-edit-key="home.allProjects">{getSiteCopy(Astro.locals, 'home.allProjects')}</a>
-      </div>
-      <div class="frame frame--split frame--lit span-6 start-7" data-icon-base="/assets/icons/" data-ui-loop>
-        <div class="dg" data-diagram><script type="application/json" set:html={JSON.stringify(monitorDiagram)} /></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- the dealt moment, iris-opens: the stack on the inverse ground, opened through a disc -->
-  <section class="section ground-inverse" id="stack" style="--hm: 2" aria-labelledby="stack-h" data-moment="iris-opens" data-moment-opts='{"from": "base"}'>
-    <div class="wrap">
-      <div class="section-head section-head--row">
-        <div>
-          <h2 id="stack-h">The tools I run every day</h2>
-          <p data-edit-key="uses.description">{getSiteCopy(Astro.locals, 'uses.description')}</p>
-        </div>
-        <a class="link" href="/uses">See the uses page</a>
-      </div>
-      <div class="grid stack-grid">
-        {
-          usesGroups.map((group) => (
-            <div class="span-4">
-              <h3 class="stack-group" data-edit-key={`uses.${group.id}.title`}>{getSiteCopy(Astro.locals, `uses.${group.id}.title` as SiteCopyKey)}</h3>
-              <ul>
-                {group.items.map((item, i) => (
-                  <li class="stack-item">
-                    <span class="ic-tile ic-tile--40"><img loading="lazy" decoding="async" class="ic" src={`/icons/${item}.svg`} alt="" width="24" height="24" /></span>
-                    <span>
-                      <b data-edit-key={`uses.${group.id}.${i}.name`}>{getSiteCopy(Astro.locals, `uses.${group.id}.${i}.name` as SiteCopyKey)}</b>
-                      <span class="stack-item__x" data-edit-key={`uses.${group.id}.${i}.description`}>{getSiteCopy(Astro.locals, `uses.${group.id}.${i}.description` as SiteCopyKey)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
+      </section>
+    )
+  }
 </BaseLayout>
