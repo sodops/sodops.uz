@@ -8,8 +8,6 @@ Built with **Astro 5 / 7 (on-demand SSR mode)**, **Tailwind CSS v4**, **Preact**
 
 ## 1. Features & Principles
 
-- **Text-First & Minimal**: Inspired by antfu.me, high typographic density, narrow reading column (~65ch / 720px), generous whitespace, subtle 1px dividers.
-- **Terminal Emerald Accent**: Neutral zinc palette with high-contrast `#047857` (light) / `#34D399` (dark) accents ensuring WCAG AAA accessibility.
 - **Instant Publishing**: Dynamic on-demand edge rendering backed by Cloudflare D1 with Astro route caching and CDN tag invalidation (`Astro.cache.set({ tags: ['blog'] })`).
 - **Private Admin Dashboard**: Protected by Cloudflare Access with cryptographic RS256 JWT assertion checks, split-screen Markdown preview, and R2 image uploads.
 - **Edge Status Monitoring**: Cloudflare Cron Trigger (`*/5 * * * *`) concurrently pinging owned endpoints (HTTP, TCP, and Minecraft Server List Ping) with latency telemetry and 30-day uptime bars.

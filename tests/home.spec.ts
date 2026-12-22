@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { setupPageGuards } from './test-helper';
 import { OPEN_SOURCE_PROJECTS, projectPath } from '../src/lib/open-source-projects';
+import { strings } from '../src/lib/strings';
 
 test.describe('Home page: workspaces and Overview', () => {
   test('Overview opens from the button and the key, and a click enters a workspace', async ({ page }) => {
@@ -41,6 +42,10 @@ test.describe('Home page: workspaces and Overview', () => {
     await expect(page.locator('main').getByRole('link', { name: 'me@sodops.uz' }).first()).toHaveAttribute('href', 'mailto:me@sodops.uz');
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Services' }).click();
     await expect(page.getByRole('heading', { name: /Tell me what is broken/ })).toBeInViewport();
+    const { github, telegram, linkedin } = strings.site;
+    for (const href of [github, telegram, linkedin]) await expect(page.locator(`#contact a[href="${href}"]`)).toBeVisible();
+    const jsonLd = await page.locator('script[type="application/ld+json"]').allTextContents();
+    expect(jsonLd.map((t) => JSON.parse(t)).find((d) => d['@type'] === 'Person').sameAs).toEqual([github, telegram, linkedin]);
     // the workspace starts right under the bar, with nothing of the one before it
     await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('#services')!.getBoundingClientRect().top - document.querySelector('.bar')!.getBoundingClientRect().bottom))).toBe(0);
     await verify();

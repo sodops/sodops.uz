@@ -2,6 +2,7 @@
 export const SITE_COPY = {
   "home.headline": "I run servers and build Linux tools.",
   "home.about": "I'm Sodiq, a DevOps developer and AI student in Tashkent. I set up monitoring, automate releases and write the small programs that are missing.",
+  "home.work": "I work at Registan and study AI at TSUE.",
   "blog.title": "Writing",
   "blog.description": "Notes on DevOps, infrastructure, edge architecture, and AI.",
   "projects.title": "Projects",

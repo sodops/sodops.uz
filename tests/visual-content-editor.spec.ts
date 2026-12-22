@@ -13,6 +13,7 @@ test.describe('Visual content editor security and rendering', () => {
   test('site pages contain editable slots without exposing editing buttons publicly', async ({ page }) => {
     const pages: Array<[string,string]> = [
       ['/', 'home.headline'],
+      ['/', 'home.work'],
       ['/uses', 'uses.cloud.0.name'],
       ['/now', 'now.engineering.body'],
       ['/projects', 'projects.description'],

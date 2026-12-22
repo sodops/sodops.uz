@@ -16,7 +16,7 @@ export const prerender = false;
 Astro.cache.set({ maxAge: 60, swr: 300, tags: ['home', 'projects'] });
 
 const [sodopsTop, sodopsRest] = sodops.split('<!--uptime-->');
-const [servicesTop, servicesRest] = services.split('<!--footer-->');
+const [servicesTop, servicesEnd, servicesRest] = services.split(/<!--(?:contact|footer)-->/);
 
 const personJsonLd = {
   '@context': 'https://schema.org',
@@ -24,7 +24,7 @@ const personJsonLd = {
   name: strings.site.author,
   url: 'https://sodops.uz',
   jobTitle: 'DevOps-oriented Developer & AI Student',
-  sameAs: [strings.site.github, 'https://t.me/sodops', 'https://www.linkedin.com/in/sodops'],
+  sameAs: [strings.site.github, strings.site.telegram, strings.site.linkedin],
   address: {
     '@type': 'PostalAddress',
     addressLocality: 'Tashkent',
@@ -52,5 +52,12 @@ const personJsonLd = {
   <Fragment set:html={sodopsTop} /><OwnUptime /><Fragment set:html={sodopsRest} />
   <Fragment set:html={wallctl} />
   <Fragment set:html={more} />
-  <Fragment set:html={servicesTop} /><Footer /><Fragment set:html={servicesRest} />
+  <Fragment set:html={servicesTop} />
+    <div class="contact" id="contact"><h2>Tell me what is broken, or what you need built.</h2>
+      <p>For a server problem, write what runs on it, what changed and when it started. For a role, a link to the description is enough.</p>
+      <p class="mail"><a href={`mailto:${strings.site.email}`}>{strings.site.email}</a></p>
+      <p class="acts"><button type="button" class="btn" data-copy={strings.site.email}>Copy address</button><a class="btn" href={strings.site.github}>GitHub</a><a class="btn" href={strings.site.telegram}>Telegram</a><a class="btn" href={strings.site.linkedin}>LinkedIn</a></p>
+      <p><span data-edit-key="home.work">{getSiteCopy(Astro.locals, 'home.work')}</span> <a href="/now">More about that</a></p>
+      <p class="where">Tashkent, UTC+5. It is <time data-clock></time> here.</p></div>
+  <Fragment set:html={servicesEnd} /><Footer /><Fragment set:html={servicesRest} />
 </BaseLayout>

@@ -12,6 +12,8 @@ export const strings = {
     domain: 'sodops.uz',
     email: 'me@sodops.uz',
     github: 'https://github.com/sodops',
+    telegram: 'https://t.me/sodops',
+    linkedin: 'https://www.linkedin.com/in/sodops',
   },
   nav: {
     blog: 'Blog',

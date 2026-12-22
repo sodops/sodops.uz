@@ -9,14 +9,14 @@ Personal website and publishing platform for Sodiq (DevOps-oriented developer an
 - **Framework**: Astro (latest stable 7.x) in hybrid/on-demand SSR mode (`output: 'server'`) with `@astrojs/cloudflare` adapter.
 - **Language**: TypeScript (strict mode enabled).
 - **Styling**: Tailwind CSS v4 via `@tailwindcss/vite` and `@import "tailwindcss";` in `src/styles/global.css`.
-- **UI Islands**: Preact (`@astrojs/preact`) used strictly for interactive islands (Cmd+K palette, Markdown split editor, project live status).
+- **UI Islands**: Preact (`@astrojs/preact`) used strictly for interactive islands (the Cmd+K palette).
 - **Edge & Cloud**:
   - Cloudflare Pages / Workers
   - Cloudflare D1 (SQLite at the edge for blog posts, tags, uptime history)
   - Cloudflare R2 (image uploads)
   - Cloudflare Cron Triggers (`scheduled()` handler in custom worker entrypoint)
   - Cloudflare Access (`Cf-Access-Jwt-Assertion` cryptographic verification defense-in-depth)
-- **Typography**: IBM Plex Sans (variable, body/UI/display) & IBM Plex Mono (status, code) self-hosted via `@fontsource-variable/ibm-plex-sans` and `@fontsource/ibm-plex-mono`.
+- **Typography**: Archivo (variable) and Commit Mono (code), self-hosted from `src/assets/fonts/`.
 - **Package Manager**: `pnpm`.
 
 ---
@@ -43,33 +43,25 @@ pnpm todos           # List all TODO(sodiq) placeholders across the codebase
 
 ---
 
-## 3. Design Tokens & Visual Principles
+## 3. Design: The Workstation
 
-- **Design system (tasteskill kit)**: the kit lives in `public/assets/` (`system.css`, `system.js`, `ui/`, `layout/`, `motion/`, `moments/`, `diagrams/`, `icons/`) and is loaded as plain files from `BaseLayout.astro`. **Never edit files under `public/assets/`** (the taste-skill gate fails on any edited kit file); change the look in `src/styles/global.css` or the markup.
-- **Cascade layers**: `@layer theme, base, kit, components, utilities;`. Kit CSS is imported into `layer(kit)`, so Tailwind utilities and our `@layer components` win over it; unlayered rules in `global.css` (palette, nav extras) win over everything. `motion/motion.css` is a plain unlayered `<link>`.
-- **Known collisions**: kit `.grid`, `.card`, `.group` and `main > section` (100svh screens) are reset for inner pages under `main.page` in `global.css`; Tailwind utilities that clash with kit classes (`start-*`, `end-*`, `container`, `collapse`, `ring`) are excluded with `@source not inline(...)`.
-- **Deal** (written at the top of `BaseLayout.astro`): `<html data-type="software" data-radius="sharp" data-ground="sky" data-buttons="solid">`, hero `hero--centred` with a live status console, nav `nav--centre`, footer statement with the `close-word` ("sodops"), mark `arc`, moment `iris-opens` on the `#stack` band. No shader effect (WebGL is out of scope, section 4.8).
-- **Palette**: graphite with a safety-orange action (Sodiq's choice; a cobalt alternative was tried and rejected 2026-12-10), tokens `--p-*` per theme in `global.css`, exposed to Tailwind as `bg-paper`, `text-ink`, `text-muted`, `border-line`, `text-accent-ink`, `bg-accent-strong`/`text-on-accent`.
-  - Dark: bg `#18191b`, surface `#222427`, ink `#eff0f1`, muted `#a9abb0`, action `#ff4a1f`, accent text `#ff7a59`.
-  - Light: bg `#eff0f1`, surface `#e2e3e5`, ink `#18191b`, muted `#46484c`, action `#c43a12` (white text, 5.3:1), accent text `#b2350f`.
-  - Status colours: `--up`, `--degraded`, `--down` (GitHub-style greens, ambers, reds per theme).
-- **Components**: buttons are the kit pair `.btn.btn--primary` / `.btn.btn--secondary`; cards `.card`; links `.link` (no appended arrow; no `→`/`·` joiners or decorative eyebrows in copy); status `.state.is-up|is-degraded|is-down`; mono `.eyebrow`/`.meta` labels in sentence case.
-- **Logos**: real brand marks (CC0, gilbarbara/logos) in `public/icons/` and `public/assets/icons/`, credits in `public/icons/icons-credits.json`; near-black marks get `.ic-ink` so they flip on dark.
-- **Motion**: the kit motion layer: the hero enters once (`[data-enter]`, `html.m-enter` set by `public/theme-init.js`), linked cards lift, buttons step and press, the `iris-opens` moment plays once in its own section, the monitoring diagram pulses. No scroll-triggered reveals elsewhere. Axe tests wait for `.hero.is-entered` before measuring contrast.
-- **Theme Handling**:
-  - Default: System preference via `@media (prefers-color-scheme: dark)`.
-  - Manual toggle: Persisted in `localStorage.getItem('theme')`; `theme-init.js` mirrors `.dark` to `html[data-tone]` for the kit.
-  - Anti-FOUC: external `public/theme-init.js` in `<head>` runs before rendering.
-  - No view transitions (`ClientRouter` removed): navigation is a full page load.
-  - Reduced Motion: Respect `prefers-reduced-motion: reduce` everywhere (the kit motion layer rests under it).
-- **Design checks**: `.taste-skill/` (git-ignored) holds the taste-skill gate state and `waivers.json`. Rerun the skill's `consistency.mjs` / `gate.mjs` against `pnpm preview` after visual changes.
+- **Idea**: the home page behaves like a tiling desktop (niri). Six workspaces stack vertically; each holds windows in columns on a horizontal strip. Overview zooms out to all of them (button or `O`); on phones it shows cards. Without JavaScript it is an ordinary scrolling page.
+- **A wallpaper is the theme**: `moire` (default), `strands`, `raster` (the only light one), `tiles`. The choice is `data-wall` on `<html>`, stored in `localStorage` as `wall`. `public/theme-init.js` runs in `<head>` before the first paint and adds the class `dark` for all but `raster`. It repeats each `--win` colour from `wall.css`: change both together.
+- **Styles** in `src/styles/`: `wall.css` (the four palettes), `site.css` (bar, windows, home page), `overview.css`, `pages.css` (project pages), `global.css` (Tailwind and inner pages). Take colours from the palette variables, never as fixed values.
+- **Browser scripts** in `public/ws/`, plain files without a framework: `strip.js` (workspaces, Overview), `wall.js`, `monitor.js`, `model.js`, `tools.js`.
+- **Texts**: page texts and code windows are HTML files in `src/work/`; texts that the admin can edit are in `src/lib/site-content.ts`, rendered with `getSiteCopy()` inside an element of their own with `data-edit-key`; profile addresses are in `strings.site`.
+- **Code windows** are copies. A link with line numbers names the commit the code was copied from, never a branch (`src/lib/code-links.test.ts`). Compare the window with that commit when you add one.
+- **Copy**: plain words and checkable facts. No arrows added to links, no `·` joiners, no decorative labels above headings. Simulated data is labelled as simulated.
+- **Motion**: only as an answer to the visitor, apart from the slow wallpaper. Respect `prefers-reduced-motion: reduce` everywhere.
+- **No view transitions**: navigation is a full page load.
+- **Rejected by Sodiq as the look of the site, do not propose again**: night, moon and mountain scenes, ikat, pale green.
 
 ---
 
 ## 4. Architecture & Key Rules
 
 1. **Rendering & Caching**:
-   - All pages (`/`, `/blog`, `/projects`, `/uses`, `/now`, `/404`) are rendered on-demand (`export const prerender = false`) through Cloudflare Workers.
+   - All pages (`/`, `/blog`, `/projects`, `/projects/[slug]`, `/uses`, `/now`, `/404`) are rendered on-demand (`export const prerender = false`) through Cloudflare Workers.
    - Caching uses Astro's route cache via `cacheCloudflare()` provider configured in `astro.config.mjs` and `Astro.cache.set({ maxAge, swr, tags })`.
    - Tags like `['home', 'blog', 'projects', 'pages']` are used so that admin can call `Astro.cache.invalidate({ tags: ['blog'] })` for instant CDN purging.
    - Vite `build.assetsInlineLimit: 0` ensures fonts and assets are emitted as external files, allowing strict `font-src 'self'` without `data:`.
@@ -109,6 +101,6 @@ pnpm todos           # List all TODO(sodiq) placeholders across the codebase
    - Full archive zip export is deferred ("later").
    - 3D interactive graphics (Three.js / WebGL) are explicitly out of scope for this minimal text-first platform.
 9. **Code Conventions & Placeholders**:
-   - Keep all UI strings in `src/lib/strings.ts` for future Uzbek (`uz`) localization.
+   - Keep interface strings (navigation, labels, metadata) in `src/lib/strings.ts` for future Uzbek (`uz`) localization. Page texts live where section 3 says.
    - Mark incomplete copy or data with `TODO(sodiq)`. Run `pnpm todos` to inspect.
    - Agent runtime instructions are in `AGENTS.md`. Both files cross-reference each other.
