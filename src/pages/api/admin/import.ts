@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { resolveAdminAuth } from '../../../lib/admin-request-auth';
 import { importPosts, type PostInput } from '../../../lib/db';
+import { isSlugConflict, isValidPublishedAt } from '../../../lib/post-input';
 
 import { env } from 'cloudflare:workers';
 
@@ -74,13 +75,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (!post || typeof post !== 'object') return false;
       const p = post as Record<string, unknown>;
       const optionalString = (key: string, max: number) =>
-        p[key] === undefined || (typeof p[key] === 'string' && (p[key] as string).length <= max);
+        // Nullable columns are exported as null.
+        p[key] == null || (typeof p[key] === 'string' && (p[key] as string).length <= max);
       return typeof p.title === 'string' && p.title.trim().length > 0 && p.title.length <= 200 &&
         typeof p.slug === 'string' && /^[a-z0-9-]{1,200}$/.test(p.slug) &&
         typeof p.content === 'string' && p.content.trim().length > 0 && p.content.length <= 65536 &&
         optionalString('id', 200) && optionalString('content_html', 512000) &&
         optionalString('excerpt', 4000) && optionalString('cover_image', 2000) &&
-        optionalString('published_at', 100) &&
+        isValidPublishedAt(p.published_at) &&
         (p.published === undefined || typeof p.published === 'boolean' || p.published === 0 || p.published === 1) &&
         (p.tags === undefined || (Array.isArray(p.tags) && p.tags.length <= 20 &&
           p.tags.every((tag: unknown) => typeof tag === 'string' && tag.length <= 100)));
@@ -110,6 +112,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (err: any) {
+    if (isSlugConflict(err)) {
+      return Response.json({ error: 'A post in the backup uses the slug of a different existing post' }, { status: 409 });
+    }
     return new Response(JSON.stringify({ error: err?.message || 'Import failed' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },

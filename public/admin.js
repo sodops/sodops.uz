@@ -25,6 +25,8 @@
       let isDirty = false;
       const AUTOSAVE_KEY = 'sodops_admin_draft';
       let autosaveTimer = null;
+      let editorSession = 0; // changes whenever another post is opened
+      let loadedUpdatedAt = '';
 
       function slugify(input) {
         if (!input) return '';
@@ -98,6 +100,9 @@
       }
 
       function showEditor(editMode = false, data = {}) {
+        editorSession++;
+        clearTimeout(autosaveTimer); // a pending draft must not capture the next post
+        loadedUpdatedAt = data.updated_at || '';
         listView.classList.add('hidden');
         editorView.classList.remove('hidden');
 
@@ -108,7 +113,7 @@
           inputSlug.value = data.slug || '';
           inputExcerpt.value = data.excerpt || '';
           inputTags.value = data.tags || '';
-          inputPublished.checked = data.published === 'true' || data.published === true;
+          inputPublished.checked = Boolean(data.published);
           inputContent.value = data.content || '';
           deleteCurrentBtn.classList.remove('hidden');
           isDirty = false;
@@ -169,6 +174,7 @@
       inputSlug.addEventListener('input', triggerAutosave);
       inputExcerpt.addEventListener('input', triggerAutosave);
       inputTags.addEventListener('input', triggerAutosave);
+      inputPublished.addEventListener('change', triggerAutosave);
 
       // Live Preview
       function updatePreview() {
@@ -186,40 +192,28 @@
         triggerAutosave();
       });
 
-      newPostBtn.addEventListener('click', () => showEditor(false));
+      newPostBtn.addEventListener('click', () => {
+        if (isDirty && !confirm('You have unsaved changes. Are you sure you want to exit?')) return;
+        showEditor(false);
+      });
       cancelTop.addEventListener('click', showList);
       cancelBottom.addEventListener('click', showList);
 
       // Edit button handler
       document.querySelectorAll('.edit-post-btn').forEach((btn) => {
         btn.addEventListener('click', async () => {
-          const id = btn.dataset.id;
-          showEditor(true, {
-            id,
-            title: btn.dataset.title,
-            slug: btn.dataset.slug,
-            content: btn.dataset.content || '',
-            excerpt: btn.dataset.excerpt,
-            tags: btn.dataset.tags,
-            published: btn.dataset.published,
-          });
-
-          // Fetch fresh canonical post data from API
+          // Open the editor only with the full post: the list has no content, and
+          // saving over a post that failed to load would erase it.
+          const session = ++editorSession;
           try {
-            const res = await fetch(`/admin/api/posts/${id}`);
-            if (res.ok) {
-              const data = await res.json();
-              if (data.post && inputId.value === id) {
-                inputTitle.value = data.post.title || '';
-                inputSlug.value = data.post.slug || '';
-                inputExcerpt.value = data.post.excerpt || '';
-                inputTags.value = Array.isArray(data.post.tags) ? data.post.tags.join(', ') : '';
-                inputPublished.checked = Boolean(data.post.published);
-                inputContent.value = data.post.content || '';
-                updatePreview();
-              }
-            }
-          } catch {}
+            const res = await fetch(`/admin/api/posts/${btn.dataset.id}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const { post } = await res.json();
+            if (session !== editorSession) return;
+            showEditor(true, { ...post, tags: (post.tags || []).join(', ') });
+          } catch (err) {
+            if (session === editorSession) showAlert(`Could not load the post (${err.message}). Reload and try again.`, true);
+          }
         });
       });
 
@@ -295,6 +289,7 @@
         };
 
         const isEdit = Boolean(inputId.value);
+        if (isEdit) payload.expected_updated_at = loadedUpdatedAt;
         const url = isEdit ? `/admin/api/posts/${inputId.value}` : '/admin/api/posts';
         const method = isEdit ? 'PUT' : 'POST';
 
@@ -323,9 +318,13 @@
           }
 
           isDirty = false;
-          try {
-            localStorage.removeItem(AUTOSAVE_KEY);
-          } catch {}
+          // The draft belongs to a new post; editing another post must not delete it.
+          if (!isEdit) {
+            clearTimeout(autosaveTimer);
+            try {
+              localStorage.removeItem(AUTOSAVE_KEY);
+            } catch {}
+          }
 
           showAlert('Post saved successfully! Edge cache purged.');
           setTimeout(() => window.location.reload(), 1200);
@@ -339,6 +338,7 @@
       // Image Upload (Drag-and-Drop & Paste onto textarea)
       async function uploadImageFile(file) {
         uploadStatus.textContent = 'Uploading image to R2...';
+        const session = editorSession;
         const form = new FormData();
         form.append('file', file);
 
@@ -354,6 +354,10 @@
           }
 
           const data = await res.json();
+          if (session !== editorSession) {
+            uploadStatus.textContent = `Uploaded for the previous post: ${data.url}`;
+            return;
+          }
           uploadStatus.textContent = 'Upload complete!';
           setTimeout(() => (uploadStatus.textContent = ''), 2500);
 
@@ -364,6 +368,7 @@
           const text = inputContent.value;
           inputContent.value = text.slice(0, start) + imgMarkdown + text.slice(end);
           updatePreview();
+          triggerAutosave();
         } catch (err) {
           uploadStatus.textContent = `Error: ${err.message}`;
         }

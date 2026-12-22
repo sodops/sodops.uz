@@ -137,10 +137,6 @@ const initialPosts = isAuthenticated && env.DB ? await getAllPostSummaries(env.D
                       class="edit-post-btn px-2.5 py-1 text-xs font-mono rounded border border-neutral-200 dark:border-neutral-800 hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
                       data-id={post.id}
                       data-title={post.title}
-                      data-slug={post.slug}
-                      data-excerpt={post.excerpt}
-                      data-tags={post.tags.join(', ')}
-                      data-published={post.published ? 'true' : 'false'}
                     >
                       Edit
                     </button>

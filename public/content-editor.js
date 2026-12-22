@@ -1,9 +1,9 @@
 /* Public-site editor. It does NOTHING unless ?edit=1 and Cloudflare Access
- * authorizes the /api/admin/content endpoint on the same origin.
+ * authorizes the /admin/api/content endpoint on the same origin.
  * All user text is assigned via textContent, never innerHTML. */
 (function () {
   'use strict';
-  var API = '/api/admin/content';
+  var API = '/admin/api/content';
   var links = [
     ['Home', '/'], ['Blog', '/blog'], ['Projects', '/projects'],
     ['Uses', '/uses'], ['Now', '/now'],
@@ -66,7 +66,7 @@
       reset.disabled = true;
       cancel.disabled = true;
       try {
-        var endpoint = project ? '/api/admin/projects/' + encodeURIComponent(project.id) : API;
+        var endpoint = project ? '/admin/api/projects/' + encodeURIComponent(project.id) : API;
         var payload = project ? { field: project.field, value: value }
           : method === 'DELETE' ? { key: key } : { key: key, value: value };
         var response = await fetch(endpoint, {
@@ -118,10 +118,11 @@
         cache: 'no-store',
       });
       if (!response.ok || !(response.headers.get('content-type') || '').includes('application/json')) {
-        throw new Error('Please sign in at /admin before editing this page.');
+        throw new Error('Not authorized');
       }
-    } catch (error) {
-      notice(error.message || 'Visual edit mode requires admin authentication.');
+    } catch {
+      // Without a session, Access redirects cross-origin and fetch rejects.
+      notice('Please sign in at /admin before editing this page.');
       editorStarting = false;
       return;
     }

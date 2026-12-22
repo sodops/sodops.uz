@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { resolveAdminAuth } from '../../../lib/admin-request-auth';
 import { getAllPosts, savePost } from '../../../lib/db';
+import { isSlugConflict, validatePostBody } from '../../../lib/post-input';
 
 import { env } from 'cloudflare:workers';
 
@@ -36,13 +37,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   try {
     const body: any = await request.json();
+    const problem = validatePostBody(body);
+    if (problem) return Response.json({ error: problem }, { status: 400 });
     const content = body.content ?? body.content_markdown;
-    if (!body.title || !content || !body.slug) {
-      return new Response(
-        JSON.stringify({ error: 'Title, content, and slug are required' }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
 
     const MAX_CONTENT_BYTES = 64 * 1024; // 64 KB limit (~12,000 words)
     const contentBytes = new TextEncoder().encode(content).length;
@@ -89,6 +86,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (err: any) {
+    if (isSlugConflict(err)) {
+      return Response.json({ error: 'Another post already uses this slug' }, { status: 409 });
+    }
     return new Response(JSON.stringify({ error: err?.message || 'Server error' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
