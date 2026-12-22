@@ -86,6 +86,7 @@ export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
       'Online learning platform: course catalog, YouTube-based video lessons, quizzes and a PDF certificate for passing with 80% or more.',
     short: 'Video lessons, a quiz, and a certificate for passing with 80%.',
     tags: ['React', 'Vite', 'Tailwind CSS', 'Zustand'],
+    app: 'https://talim-six.vercel.app',
   },
 ];
 

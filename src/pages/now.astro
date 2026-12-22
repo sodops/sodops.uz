@@ -6,7 +6,7 @@ import { getSiteCopy, type SiteCopyKey } from '../lib/site-content';
 export const prerender = false;
 Astro.cache.set({ maxAge: 3600, swr: 86400, tags: ['pages'] });
 
-const lastUpdated = '2026-11-08';
+const lastUpdated = '2026-12-22';
 const copy = (key: SiteCopyKey) => getSiteCopy(Astro.locals, key);
 const parts = [
   { id: 'engineering', href: '/projects' },
