@@ -125,11 +125,12 @@ export async function pingProjectEndpoint(
   metadata?: string | null;
 }> {
   const start = performance.now();
+  const controller = new AbortController();
+  // Stays armed until the body is read, so a stalled body cannot hang the cron run.
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let res: Response | undefined;
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-    const res = await fetchFn(url, {
+    res = await fetchFn(url, {
       method: 'GET',
       redirect: 'manual',
       headers: {
@@ -138,8 +139,6 @@ export async function pingProjectEndpoint(
       },
       signal: controller.signal,
     });
-    clearTimeout(timer);
-
     const latencyMs = Math.round(performance.now() - start);
 
     // Treat any 3xx redirect or opaqueredirect as NOT up (down with reason "redirect")
@@ -226,6 +225,7 @@ export async function pingProjectEndpoint(
           metadata: null,
         };
       } catch (err: any) {
+        if (controller.signal.aborted) throw err;
         return {
           status: 'down',
           statusCode: res.status,
@@ -257,6 +257,10 @@ export async function pingProjectEndpoint(
         error: isTimeout ? 'timeout' : (err?.message || 'network_error'),
       }),
     };
+  } finally {
+    clearTimeout(timer);
+    // Unread bodies hold one of the Worker's 6 simultaneous connections.
+    res?.body?.cancel().catch(() => {});
   }
 }
 
@@ -339,6 +343,9 @@ export function buildMinecraftHandshakePacket(
  */
 export const MINECRAFT_STATUS_REQUEST_PACKET = new Uint8Array([0x01, 0x00]);
 
+/** The protocol allows 32767 characters of JSON; servers with an icon send well over 4 KB. */
+const MINECRAFT_MAX_RESPONSE_BYTES = 128 * 1024;
+
 export interface MinecraftParsedStatus {
   version: string;
   players_online: number;
@@ -370,6 +377,10 @@ export function parseMinecraftStatusResponse(buffer: Uint8Array): MinecraftParse
   // 3. String length
   const { value: stringLength, bytesRead: strLenBytes } = decodeVarInt(buffer, offset);
   offset += strLenBytes;
+
+  if (buffer.length < offset + stringLength) {
+    throw new Error('Incomplete Minecraft status response');
+  }
 
   // 4. JSON Payload
   const jsonBytes = buffer.slice(offset, offset + stringLength);
@@ -510,7 +521,7 @@ export async function pingMinecraftEndpoint(
     const readPromise = (async () => {
       const chunks: Uint8Array[] = [];
       let totalBytes = 0;
-      while (totalBytes < 4096) {
+      while (totalBytes < MINECRAFT_MAX_RESPONSE_BYTES) {
         const { value, done } = await reader.read();
         if (done || !value) break;
         chunks.push(value);

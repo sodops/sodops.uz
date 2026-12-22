@@ -56,6 +56,8 @@ export default {
         })
         .catch((err) => {
           console.error('[Worker Scheduled Cron] Error executing status checks:', err);
+          // Rethrow so Cloudflare records this cron run as failed, not successful.
+          throw err;
         })
     );
   },
