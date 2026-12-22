@@ -527,6 +527,17 @@ describe('Admin Boundary: Path Normalization & Prefix Matching', () => {
     }
   });
 
+  it('does not let encoded dot segments escape the admin boundary', () => {
+    for (const p of [
+      '/admin/api/posts/..%2F..%2F..%2F..%2Fblog',
+      '/admin/api/posts/%2e%2e%2F%2E%2E%2f..%2f..%2fblog',
+      '/api/admin/posts/%252e%252e%252f..%2F..%2F..%2Fblog',
+      '/blog/..%2Fadmin',
+    ]) {
+      assert.equal(isAdminPath(p), true, p);
+    }
+  });
+
   it('strictly excludes non-admin public paths from admin boundary', () => {
     const publicPaths = [
       '/',

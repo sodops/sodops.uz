@@ -82,13 +82,18 @@ export function normalizeAdminPath(rawPath: string): string {
  * - /api/admin or /api/admin/**
  */
 export function isAdminPath(pathname: string): boolean {
-  const normalized = normalizeAdminPath(pathname);
-  return (
-    normalized === '/admin' ||
-    normalized.startsWith('/admin/') ||
-    normalized === '/api/admin' ||
-    normalized.startsWith('/api/admin/')
-  );
+  // The router keeps encoded dot segments ("..%2F") inside one [id] segment, so
+  // also check the path without resolving "..": otherwise it could escape the guard.
+  const unresolved = pathname.replace(/(?:\.|%(?:25)*2e){2}/gi, '_');
+  return [pathname, unresolved].some((path) => {
+    const normalized = normalizeAdminPath(path);
+    return (
+      normalized === '/admin' ||
+      normalized.startsWith('/admin/') ||
+      normalized === '/api/admin' ||
+      normalized.startsWith('/api/admin/')
+    );
+  });
 }
 
 // In-memory cache for imported JWKS CryptoKey instances across Worker requests
