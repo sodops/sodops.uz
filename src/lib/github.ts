@@ -88,7 +88,8 @@ export async function getPublicRepositories(
       signal: AbortSignal.timeout(timeoutMs),
       // Cloudflare edge cache: one GitHub call per hour per colo keeps us far
       // below the 60 requests/hour unauthenticated limit. Ignored outside Workers.
-      cf: { cacheTtl: 3600, cacheEverything: true },
+      // Errors are not cached, or one rate-limited reply would hide GitHub data for an hour.
+      cf: { cacheTtlByStatus: { '200-299': 3600, '300-599': -1 }, cacheEverything: true },
     } as RequestInit);
 
     if (!response.ok) {

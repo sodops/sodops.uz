@@ -145,6 +145,24 @@ describe('Status Monitoring: pingProjectEndpoint (HTTP)', () => {
     assert.equal(result.statusCode, 504);
   });
 
+  it('times out when headers arrive but the body stalls', async () => {
+    const mockFetch = async (_url: string, init: RequestInit) =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            init.signal!.addEventListener('abort', () => controller.error(init.signal!.reason));
+          },
+        }),
+        { status: 200 }
+      );
+
+    const result = await pingProjectEndpoint('https://sodops.uz/api/health', 50, mockFetch as any);
+
+    assert.equal(result.status, 'down');
+    assert.equal(result.statusCode, 504);
+    assert.equal(JSON.parse(result.metadata!).error, 'timeout');
+  });
+
   it('uses redirect manual and treats 3xx redirects as down with error redirect', async () => {
     let capturedOptions: any = null;
     const mockFetch = async (_url: string, opts: any) => {
@@ -469,6 +487,36 @@ describe('Minecraft Check Execution: Socket Handshake, Timeouts & Fallback', () 
     assert.equal(meta.version, 'Paper 1.20.4');
     assert.equal(meta.players_online, 5);
     assert.equal(meta.players_max, 20);
+  });
+
+  it('reads a chunked response larger than 4 KB (server icon)', async () => {
+    const jsonBytes = new TextEncoder().encode(
+      JSON.stringify({
+        version: { name: 'Paper 1.20.4' },
+        favicon: 'x'.repeat(20_000),
+        players: { online: 5, max: 20 },
+      })
+    );
+    const payload = [0x00, ...encodeVarInt(jsonBytes.length), ...jsonBytes];
+    const bytes = new Uint8Array([...encodeVarInt(payload.length), ...payload]);
+    const mockSocket = {
+      opened: Promise.resolve(),
+      readable: new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (let i = 0; i < bytes.length; i += 1400) controller.enqueue(bytes.slice(i, i + 1400));
+        },
+      }),
+      writable: new WritableStream<Uint8Array>({ write() {} }),
+      close() {},
+    };
+
+    const result = await pingMinecraftEndpoint('mc.sodops.uz', 25565, 1000, (() => mockSocket) as any);
+
+    assert.deepEqual(JSON.parse(result.metadata!), {
+      version: 'Paper 1.20.4',
+      players_online: 5,
+      players_max: 20,
+    });
   });
 
   it('falls back to plain TCP connect = up when SLP handshake fails after connection', async () => {

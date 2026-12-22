@@ -237,7 +237,7 @@ async function preparePostStatements(
          excerpt = excluded.excerpt,
          cover_image = excluded.cover_image,
          published = excluded.published,
-         published_at = CASE WHEN excluded.published = 1 AND posts.published_at IS NULL THEN excluded.published_at ELSE posts.published_at END,
+         published_at = CASE WHEN excluded.published = 1 AND COALESCE(posts.published_at, '') = '' THEN excluded.published_at ELSE posts.published_at END,
          updated_at = excluded.updated_at,
          reading_time_minutes = excluded.reading_time_minutes;`)
       .bind(
@@ -260,11 +260,16 @@ async function preparePostStatements(
     for (const rawTag of data.tags) {
       const tagName = rawTag.trim();
       if (!tagName) continue;
-      const tagSlug = tagName.toLowerCase().replace(/[^a-z0-9]/g, '-');
+      const tagSlug = tagName.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '-');
       const tagId = `tag_${tagSlug.replace(/-/g, '_')}`;
       statements.push(
         db.prepare('INSERT OR IGNORE INTO tags (id, name, slug) VALUES (?, ?, ?)').bind(tagId, tagName, tagSlug),
-        db.prepare('INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES (?, ?)').bind(id, tagId)
+        // An existing tag with this name may have a different id, so look the id up.
+        db
+          .prepare(
+            'INSERT OR IGNORE INTO post_tags (post_id, tag_id) SELECT ?, id FROM tags WHERE name = ? OR slug = ? ORDER BY name = ? DESC LIMIT 1'
+          )
+          .bind(id, tagName, tagSlug, tagName)
       );
     }
   }
@@ -388,10 +393,6 @@ export async function getAllProjects(db?: D1Database): Promise<Project[]> {
 }
 
 /**
- * Retrieves projects with live uptime status, recent latency, and 30-day history bars
- * read efficiently from `uptime_daily_aggregates` rather than scanning raw check logs.
- */
-/**
  * Latest raw check per project.
  *
  * D1 bills rows read. The old form (`GROUP BY project_id` + `MAX(id)` over
@@ -411,6 +412,22 @@ export const LATEST_CHECK_PER_PROJECT_SQL = `
     );
   `;
 
+/**
+ * Daily aggregates of the last 30 days (UTC). Aggregates are never pruned and the
+ * primary key starts with project_id, so filtering by date alone would read the
+ * whole table; going through `projects` reads only the 30-day range of each.
+ */
+export const DAILY_AGGREGATES_30D_SQL = `
+    SELECT a.project_id, a.date, a.total_checks, a.successful_checks, a.avg_latency
+    FROM projects p
+    CROSS JOIN uptime_daily_aggregates a
+    WHERE a.project_id = p.id AND a.date >= date('now', '-29 days');
+  `;
+
+/**
+ * Retrieves projects with live uptime status, recent latency, and 30-day history bars
+ * read efficiently from `uptime_daily_aggregates` rather than scanning raw check logs.
+ */
 export async function getProjectsWithStatus(
   db?: D1Database
 ): Promise<ProjectWithStatus[]> {
@@ -428,13 +445,7 @@ export async function getProjectsWithStatus(
   }
 
   // 2. Fetch daily aggregates for past 30 days from uptime_daily_aggregates
-  const aggQuery = `
-    SELECT project_id, date, total_checks, successful_checks, avg_latency
-    FROM uptime_daily_aggregates
-    WHERE date >= date('now', '-29 days')
-    ORDER BY date ASC;
-  `;
-  const { results: aggResults } = await db.prepare(aggQuery).all();
+  const { results: aggResults } = await db.prepare(DAILY_AGGREGATES_30D_SQL).all();
 
   // Group daily aggregates by project_id -> date -> aggregate row
   const projectAggMap = new Map<string, Map<string, { total_checks: number; successful_checks: number; avg_latency: number }>>();
@@ -498,7 +509,7 @@ export async function getProjectsWithStatus(
 
       const percent =
         agg.total_checks > 0
-          ? Math.round((agg.successful_checks / agg.total_checks) * 100)
+          ? Number(((agg.successful_checks / agg.total_checks) * 100).toFixed(2))
           : 100;
 
       return {
@@ -599,7 +610,8 @@ export async function getLatestStatusPerProject(
       map.set(row.project_id as string, row.status as any);
     }
     return map;
-  } catch {
+  } catch (err) {
+    console.error('[Status Worker] Failed to read previous statuses:', err);
     return new Map();
   }
 }

@@ -1,5 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { savePost, importPosts, deletePost } from './db';
 
 interface Statement {
@@ -75,5 +77,41 @@ describe('D1 transactional post writes', () => {
     assert.equal(await deletePost(mock.db, 'p1'), true);
     assert.equal(mock.batches.length, 1);
     assert.equal(mock.batches[0].length, 2);
+  });
+});
+
+describe('Post writes against the real schema', () => {
+  function sqliteD1() {
+    const sqlite = new DatabaseSync(':memory:');
+    sqlite.exec(readFileSync(new URL('../../schema.sql', import.meta.url), 'utf8'));
+    const prepare = (sql: string) => {
+      let params: any[] = [];
+      return {
+        bind(...values: any[]) { params = values; return this; },
+        async first() { return sqlite.prepare(sql).get(...params) ?? null; },
+        run: () => sqlite.prepare(sql).run(...params),
+      };
+    };
+    const db = { prepare, async batch(statements: any[]) { return statements.map((s) => s.run()); } };
+    return { sqlite, db: db as unknown as Parameters<typeof savePost>[0] };
+  }
+
+  it('sets published_at when a draft is first published, then keeps it', async () => {
+    const { db } = sqliteD1();
+    const post = { id: 'p1', title: 'T', slug: 't', content: 'c' };
+    assert.equal((await savePost(db, { ...post, published: false })).published_at, '');
+    const first = (await savePost(db, { ...post, published: true })).published_at;
+    assert.ok(first);
+    const again = await savePost(db, { ...post, published: true, published_at: '2030-01-01T00:00:00.000Z' });
+    assert.equal(again.published_at, first);
+  });
+
+  it('keeps non-Latin tags apart and reuses a tag stored under another id', async () => {
+    const { db, sqlite } = sqliteD1();
+    sqlite.exec("INSERT INTO tags (id, name, slug) VALUES ('tag_______', 'Линукс', '------')");
+    const saved = await savePost(db, {
+      id: 'p1', title: 'T', slug: 't', content: 'c', tags: ['Линукс', 'Докер', 'Сервер'],
+    });
+    assert.deepEqual(saved.tags.sort(), ['Докер', 'Линукс', 'Сервер']);
   });
 });

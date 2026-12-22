@@ -65,7 +65,7 @@ export function validateSiteCopyInput(key: unknown, value: unknown): string | nu
   if (typeof value !== 'string') return 'Content must be text';
   if (!value.trim()) return 'Content cannot be empty';
   if (new TextEncoder().encode(value).length > MAX_COPY_BYTES) return 'Content exceeds 4 KB';
-  if (value.includes('\\0')) return 'Invalid text';
+  if (value.includes('\0')) return 'Invalid text';
   return null;
 }
 

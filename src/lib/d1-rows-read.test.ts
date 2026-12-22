@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { LATEST_CHECK_PER_PROJECT_SQL } from './db';
+import { DAILY_AGGREGATES_30D_SQL, LATEST_CHECK_PER_PROJECT_SQL, getProjectsWithStatus } from './db';
 import { isDailyCleanupTick } from './status';
 
 function seededDb(checksPerProject: number) {
@@ -43,6 +43,26 @@ test('latest-check query uses the (project_id, timestamp) index, not a scan', ()
     .join('\n');
   assert.match(plan, /idx_uptime_checks_project_time/);
   assert.doesNotMatch(plan, /SCAN (c|uptime_checks)\b(?! USING)/);
+});
+
+test('30-day aggregates query seeks per project instead of scanning all history', async () => {
+  const db = seededDb(1);
+  const plan = (db.prepare(`EXPLAIN QUERY PLAN ${DAILY_AGGREGATES_30D_SQL}`).all() as any[])
+    .map((r) => String(r.detail))
+    .join('\n');
+  assert.match(plan, /SEARCH a USING .*\(project_id=\? AND date>\?\)/);
+
+  // One failed check out of 288 must not be shown as "100% available".
+  const today = new Date().toISOString().slice(0, 10);
+  const insert = db.prepare("INSERT INTO uptime_daily_aggregates VALUES ('a', ?, 288, 287, 40)");
+  insert.run('2020-01-01');
+  insert.run(today);
+  const d1 = { prepare: (sql: string) => ({ all: async () => ({ results: db.prepare(sql).all() }) }) };
+  const project = (await getProjectsWithStatus(d1 as any)).find((p) => p.id === 'a')!;
+  assert.equal(project.uptime_percentage_30d, 99.65);
+  assert.deepEqual(project.uptime_history_30d.at(-1), {
+    date: today, status: 'degraded', percent: 99.65, avgLatency: 40,
+  });
 });
 
 test('retention DELETE uses the timestamp index and keeps exactly 7 days', () => {
