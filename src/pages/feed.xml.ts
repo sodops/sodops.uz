@@ -18,15 +18,19 @@ export const GET: APIRoute = async (context) => {
   }> = [];
 
   if (env?.DB) {
-    const d1Posts = await getPublishedPosts(env.DB);
-    if (d1Posts.length > 0) {
-      items = d1Posts.map((post) => ({
-        title: post.title,
-        pubDate: new Date(post.published_at || post.created_at),
-        description: post.excerpt,
-        link: `/blog/${post.slug}`,
-        categories: post.tags,
-      }));
+    try {
+      const d1Posts = await getPublishedPosts(env.DB);
+      if (d1Posts.length > 0) {
+        items = d1Posts.map((post) => ({
+          title: post.title,
+          pubDate: new Date(post.published_at || post.created_at),
+          description: post.excerpt,
+          link: `/blog/${post.slug}`,
+          categories: post.tags,
+        }));
+      }
+    } catch (error) {
+      console.warn('[Feed] D1 unavailable; serving published content collection instead', error);
     }
   }
 
@@ -46,6 +50,8 @@ export const GET: APIRoute = async (context) => {
     title: strings.site.title,
     description: strings.site.description,
     site: (env?.SITE_URL || context.site?.toString() || 'https://sodops.uz').replace(/\/$/, ''),
+    // Match the canonical post URLs, which have no trailing slash
+    trailingSlash: false,
     items,
     customData: `<language>en-us</language>`,
   });

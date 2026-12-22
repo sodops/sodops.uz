@@ -36,7 +36,7 @@ export const GET: APIRoute = async ({ locals }) => {
       if (d1Posts.length > 0) {
         postUrls = d1Posts.map((p) => ({
           loc: `${baseUrl}/blog/${p.slug}`,
-          lastmod: (p.updated_at || p.published_at || '').split('T')[0],
+          lastmod: (p.updated_at || p.published_at || '').slice(0, 10),
         }));
       }
     } catch (error) {
