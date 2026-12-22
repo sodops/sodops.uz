@@ -16,7 +16,9 @@ Astro.cache.set({ maxAge: 60, swr: 300, tags: ['home', 'blog', 'projects'] });
 
 import { getPublishedPosts, getProjectsWithStatus, getRecentChecks, type ProjectWithStatus, type RecentCheck } from '../lib/db';
 import { OPEN_SOURCE_PROJECTS, GITHUB_USER, repoUrl } from '../lib/open-source-projects';
+import StatusPill from '../components/StatusPill.astro';
 import UptimeBars from '../components/UptimeBars.astro';
+import { aggregateMonitoringStatus } from '../lib/monitoring-state';
 
 import { env } from 'cloudflare:workers';
 
@@ -105,7 +107,9 @@ const consoleRows: ConsoleRow[] =
         },
       ];
 const liveRows = consoleRows.filter((p) => p.current_status !== 'paused');
-const allUp = liveRows.length > 0 && liveRows.every((p) => p.current_status === 'up');
+const overall = aggregateMonitoringStatus(liveRows.map((p) => p.current_status));
+const allUp = overall === 'up';
+const overallLabel = { up: 'all up', degraded: 'degraded', down: 'outage', unknown: 'no data' }[overall];
 
 const stack = [
   { name: 'Docker', icon: 'docker', href: 'https://www.docker.com' },
@@ -149,7 +153,8 @@ const hostOf = (url: string) => {
   }
 };
 const pct = (v: number | null) => (v === null ? 'no data' : `${v.toFixed(2)}%`);
-const ms = (v: number | null) => (v === null ? 'no data' : `${v} ms`);
+// a failed connection is stored as 0 ms: no measurement, not a fast one
+const ms = (v: number | null) => (!v ? 'no data' : `${v} ms`);
 const consoleLabel = `Live status of ${liveRows.length} monitored ${liveRows.length === 1 ? 'site' : 'sites'}: ${liveRows
   .map((p) => `${p.name} ${p.current_status}`)
   .join(', ')}. Checked every 5 minutes.`;
@@ -196,7 +201,7 @@ const monitorDiagram = {
               <span class="console__title">sodops.uz / status</span>
               <span class="console__sp"></span>
               <span>{liveRows.length} {liveRows.length === 1 ? 'endpoint' : 'endpoints'}</span>
-              <span class:list={['state', allUp ? 'is-up' : 'is-degraded']}>{allUp ? 'all up' : 'attention'}</span>
+              <span class:list={['state', `is-${overall}`]}>{overallLabel}</span>
             </div>
             <div class="console__body">
               <div class="console__list">
@@ -206,8 +211,8 @@ const monitorDiagram = {
                     recentChecks.map((c, i) => (
                       <div class:list={['console__row', i === 0 && 'is-on']}>
                         <span class:list={['state', `is-${c.status}`]}>{checkTime(c.timestamp)}</span>
-                        <span class="console__sub">{c.status_code}</span>
-                        <span class="console__sub">{c.latency_ms} ms</span>
+                        <span class="console__sub">{c.status_code || '-'}</span>
+                        <span class="console__sub">{c.latency_ms ? `${c.latency_ms} ms` : '-'}</span>
                       </div>
                     ))
                   ) : (
@@ -238,7 +243,7 @@ const monitorDiagram = {
                     consoleRows.map((p) => (
                       <div>
                         <span>{p.name}</span>
-                        <span class:list={['state', `is-${p.current_status}`]}>{p.current_status === 'paused' ? 'coming soon' : p.current_status}</span>
+                        <StatusPill status={p.current_status} compact />
                       </div>
                     ))
                   }
@@ -350,7 +355,7 @@ const monitorDiagram = {
         <h2 id="monitoring-h">Status checks every 5 minutes</h2>
         <p class="t-lead">
           A Cloudflare cron trigger starts a Worker every five minutes. It checks each site, keeps the result in D1 and
-          clears the cached pages, so the status above is never more than five minutes old.
+          clears the cached pages, so the status above is normally only a few minutes old.
         </p>
         <ul class="facts">
           <li>Thirty days of history per site</li>

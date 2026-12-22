@@ -22,7 +22,7 @@ const label = compact
         ? strings.projects.statusDown
         : status === 'paused'
           ? 'Coming soon'
-          : 'No data yet';
+          : 'No recent data';
 ---
 
 <span class:list={['state', `is-${status}`]}>{label}</span>
