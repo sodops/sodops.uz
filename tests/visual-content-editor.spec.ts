@@ -34,7 +34,7 @@ test.describe('Visual content editor security and rendering', () => {
   });
   test('authorized editing mode opens a pencil dialog and saves content', async ({ page }) => {
     let saved: { key: string; value: string } | undefined;
-    await page.route('**/api/admin/content', async (route) => {
+    await page.route('**/admin/api/content', async (route) => {
       if (route.request().method() === 'GET') {
         await route.fulfill({
           status: 200, contentType: 'application/json',
