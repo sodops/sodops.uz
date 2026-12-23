@@ -3,7 +3,7 @@
 main { position: relative; }
 .ov-back, .ov-labels, .ov-tools, .ov-cards { display: none; }
 :root { --back: color-mix(in srgb, var(--win) 58%, #000); }
-[data-wall='raster'] { --back: #aab4b7; }
+html:not(.dark) { --back: color-mix(in srgb, var(--ground) 82%, #000); }
 
 .overview { overflow: hidden; }
 .overview main { transition: none; will-change: auto; }
@@ -66,8 +66,6 @@ main { position: relative; }
   .overview .ov-cards { display: grid; align-content: start; gap: 30px; position: fixed; inset: var(--bar) 0 0; z-index: 4; overflow: hidden auto; overscroll-behavior: contain; padding: 16px 16px max(32px, env(safe-area-inset-bottom)); background: var(--back); color: var(--ink); }
   .ov-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
   .ov-top h2 { font-size: 26px; }
-  .ov-top .swatches { display: flex; gap: 10px; }
-  .ov-top .swatches button { width: 40px; height: 36px; }
   .ov-card { display: grid; justify-items: start; gap: 6px; cursor: pointer; }
   .ov-card h2 { font-size: 22px; line-height: 1.15; }
   .ov-card p:not(.ov-view *) { font-size: 16px; line-height: 1.4; max-width: 44em; }

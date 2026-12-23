@@ -7,14 +7,17 @@ test.describe('A wallpaper is a theme', () => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/');
     const root = page.locator('html');
-    const raster = page.getByRole('button', { name: 'Raster wallpaper' });
+    const raster = page.getByRole('button', { name: 'Raster theme' });
     await expect(root).toHaveClass(/dark/);
     const dark = await background(page);
 
+    await page.getByRole('button', { name: 'Colour theme' }).click();
     await raster.click();
     await expect(root).not.toHaveClass(/dark/);
     await expect(raster).toHaveAttribute('aria-pressed', 'true');
     expect(await background(page)).not.toBe(dark);
+    await page.keyboard.press('Escape');
+    await expect(raster).toBeHidden();
 
     await page.locator('nav[aria-label="Main navigation"] a[href="/blog"]').click();
     await expect(page).toHaveURL(/\/blog/);
@@ -30,6 +33,6 @@ test.describe('A wallpaper is a theme', () => {
     await input.fill('theme');
     await input.press('Enter');
     await expect(dialog).toBeHidden();
-    await expect(page.locator('html')).toHaveAttribute('data-wall', 'raster');
+    await expect(page.locator('html')).toHaveAttribute('data-wall', 'taxi');
   });
 });

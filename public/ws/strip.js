@@ -317,9 +317,8 @@
   }
   function deal() {
     cards.replaceChildren();
-    const sw = copy(document.querySelector('.bar .swatches'));
     const top = make('div', 'ov-top');
-    top.append(make('h2', '', 'All work'), sw);
+    top.append(make('h2', '', 'All work'));
     cards.append(top);
     for (const ws of spaces) {
       const card = make('section', 'ov-card'), view = make('div', 'ov-view'), wall = make('canvas', 'ws-wall');
@@ -452,7 +451,7 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || e.target.matches?.('input, textarea, select, [contenteditable]')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || document.querySelector(':popover-open') || e.target.matches?.('input, textarea, select, [contenteditable]')) return;
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (key === 'Escape' && drag) { e.preventDefault(); drag.end(false); return; }
     if (key === 'Escape' && over) { e.preventDefault(); leave(); return; }

@@ -15,12 +15,16 @@ test.describe('UI/UX refresh regressions', () => {
     await page.goto('/');
     await assertNoHorizontalOverflow(page);
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
-    const wallpaper = page.getByRole('button', { name: 'Next wallpaper' });
+    const wallpaper = page.getByRole('button', { name: 'Colour theme' });
     const bounds = (await wallpaper.boundingBox())!;
     expect(bounds.width).toBeGreaterThanOrEqual(44);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
     const mail = (await page.getByRole('link', { name: 'Email me' }).boundingBox())!;
     expect(mail.x + mail.width).toBeLessThanOrEqual(320);
+    await wallpaper.click();
+    const picker = (await page.locator('#themes').boundingBox())!;
+    expect(picker.x).toBeGreaterThanOrEqual(0);
+    expect(picker.x + picker.width).toBeLessThanOrEqual(320);
   });
 
   test('command palette Tab reaches controls without escaping dialog', async ({ page }) => {

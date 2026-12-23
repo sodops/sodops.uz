@@ -2,34 +2,21 @@
 // window and tray go through one Bash command.
 (() => {
   const root = document.documentElement;
-  const NAMES = ['moire', 'raster', 'strands', 'tiles']; // sorted like `find | sort` in step_wallpaper()
   const DIR = '/home/sodiq/Videos/Wallpapers/';
   const TAU = Math.PI * 2;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const canvas = document.querySelector('.wall');
   const ctx = canvas.getContext('2d');
-  const state = { file: root.dataset.wall || 'moire', power: 'AC', paused: false };
+  const state = { file: root.dataset.wall, power: 'AC', paused: false };
   const listeners = [];
   let palette = [], w = 0, h = 0, t = 40, last = 0, timer = 0;
 
   const hex = (s, i) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16);
   const mix = (a, b, p) => `rgb(${[0, 1, 2].map((i) => Math.round(hex(a, i) + (hex(b, i) - hex(a, i)) * p)).join()})`;
 
-  // Each wallpaper is one large form on the right; the left 40% stays plain, because text lies there.
+  // Two of the drawings; the others are in walls.js. Each wallpaper is one large form on the right; the left 40% stays plain, because text lies there.
   // Colours: ground, low, mid, high.
   const draw = {
-    // A shell of rings; where near and far rims cross, the moire appears by itself.
-    moire(c, w, h, t, [g, a, b, d]) {
-      const R = Math.max(h * .66, Math.min(w, h) * .6), n = Math.round(Math.max(20, Math.min(120, Math.hypot(w, h) / 13)));
-      const X = w * .77, Y = h * .6;
-      c.lineWidth = Math.max(.7, R * 2.4 / n * .16);
-      for (let i = 0; i <= n; i++) {
-        const p = i / n, q = p * 4.1 + 2.3 + Math.sin(t * .05) * .12, r = R * (.12 + .78 * p);
-        const x = X + Math.cos(q) * R * .62 * (1 - p * .35), y = Y + Math.sin(q) * R * .5 * (1 - p * .2);
-        c.strokeStyle = p < .5 ? mix(a, b, p * 2) : mix(b, d, (p - .5) * 2);
-        c.beginPath(); c.ellipse(x, y, r, r * (.35 + .6 * p), q * .5 + Math.sin(t * .04) * .08, 0, TAU); c.stroke();
-      }
-    },
     // A ring lit from one side and printed in two inks.
     raster(c, w, h, t, [g, a, b, d]) {
       const m = Math.max(h, Math.min(w, h) * 1.1), R = m * .47, r = m * .25, X = Math.max(w * .87, w > h ? w * .41 + R + r : 0), Y = h * .6, s = Math.max(2.6, Math.hypot(w, h) / 118);
@@ -49,19 +36,6 @@
         c.fill();
       }
       c.restore();
-    },
-    // One ribbon of threads, turning over twice.
-    strands(c, w, h, t, [g, a, b, d]) {
-      const n = Math.round(Math.max(18, Math.min(104, Math.hypot(w, h) / 14))), m = Math.max(h, Math.min(w, h));
-      c.lineWidth = Math.max(.7, m / n * .16);
-      const P = (q, p) => {
-        const turn = q * 6 + Math.sin(t * .06) * .2, half = m * (.3 + .35 * q) * (p * 2 - 1);
-        return [w * (.5 + .6 * q) + Math.sin(turn + p * 1.1) * half * .35, h * (.75 - .4 * q + .12 * Math.sin(q * 6 + t * .03)) + Math.cos(turn) * half];
-      };
-      for (let i = 0; i <= n; i++) {
-        const p = i / n; c.strokeStyle = p < .6 ? mix(a, b, p / .6) : mix(b, d, (p - .6) / .4); c.beginPath();
-        for (let k = 0; k <= 52; k++) { const [x, y] = P(k / 52, p); k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
-      }
     },
     // Quarter-turn tiles closed into one knot. The lit thread is followed tile by tile, so a turn re-routes it.
     tiles(c, w, h, t, [g, a, b, d]) {
@@ -99,15 +73,18 @@
     },
   };
 
+  const EVERY = { raster: 800, tiles: 41 };
+  for (const [name, wall] of Object.entries(window.WALLS)) { draw[name] = wall.draw; EVERY[name] = wall.every; }
+  const NAMES = Object.keys(draw).sort(); // like `find | sort` in step_wallpaper()
+
   const css = (name) => getComputedStyle(root).getPropertyValue(name).trim();
   const TONES = ['--ground', '--wall-1', '--wall-2', '--wall-3'];
   function render(c, name, w, h, t, tones) {
     c.fillStyle = tones[0]; c.fillRect(0, 0, w, h);
-    draw[name](c, w, h, t, tones);
+    c.save(); draw[name](c, w, h, t, tones, mix); c.restore();
   }
   function paint() { render(ctx, state.file, w, h, t, palette); }
   // The forms move a few pixels a second, so a handful of frames is enough. Tiles only paints while a tile turns.
-  const EVERY = { moire: 180, raster: 800, strands: 160, tiles: 41 };
   let input = 0; // scrolling, dragging and the zoom come first
   for (const e of ['wheel', 'pointerdown', 'touchmove', 'keydown', 'click']) addEventListener(e, () => { input = performance.now(); }, { passive: true, capture: true });
   addEventListener('pointermove', (e) => { if (e.buttons) input = performance.now(); }, { passive: true });
@@ -200,7 +177,8 @@
   }).catch(() => {});
 
   // Buttons and thumbnails, wherever they are on the page.
-  const thumb = (c, name = c.dataset.thumb) => {
+  const thumb = (c) => {
+    const name = c.dataset.thumb;
     const probe = document.createElement('i');
     probe.dataset.wall = name; probe.hidden = true; root.append(probe);
     const s = getComputedStyle(probe);
@@ -210,7 +188,7 @@
     render(c.getContext('2d'), name, c.width, c.height, 40, tones);
     probe.remove();
   };
-  document.querySelectorAll('canvas[data-thumb]:not([data-thumb=next])').forEach((c) => thumb(c));
+  document.querySelectorAll('canvas[data-thumb]').forEach((c) => thumb(c));
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-run]');
     if (b) { const [cmd, arg] = b.dataset.run.split(' '); SD.run(cmd, arg); }
@@ -218,9 +196,8 @@
     if (p) SD.setPower(p.dataset.power);
   });
   const sync = () => {
-    const next = document.querySelector('[data-thumb=next]');
-    if (next) thumb(next, NAMES[(NAMES.indexOf(state.file) + 1) % NAMES.length]);
-    document.querySelectorAll('[data-run^="auto-start"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.run.endsWith(state.file)));
+    document.querySelectorAll('[data-run^="auto-start"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.run === `auto-start ${state.file}`));
+    document.querySelectorAll('[data-wall-name]').forEach((e) => { e.textContent = document.querySelector(`.chips [data-wall='${state.file}']`).title; });
     document.querySelectorAll('[data-power]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.power === state.power));
     document.querySelectorAll('[data-mode]').forEach((b) => {
       b.textContent = still.matches ? 'Still, because your system asks for less motion'

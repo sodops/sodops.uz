@@ -34,7 +34,7 @@
 .p-when thead th, .p-pins thead th, .p-marks thead th { border: 0; padding-block: 12px 8px; font-size: .86rem; color: var(--dim); }
 .p-when tbody { font-size: clamp(1rem, 1.3vw, 1.3rem); }
 .p-when tbody th { font-weight: 640; }
-.p-when td { color: var(--dim); } .p-when td b { color: var(--acc); font-weight: 640; }
+.p-when td { color: var(--dim); } .p-when td b { color: var(--link); font-weight: 640; }
 .p-try { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .p-try .seg { background: var(--raise); }
 .p-try + .term { height: 250px; flex: none; }
@@ -66,7 +66,7 @@
 .p-mods .win { flex: 1; } .p-mods p { padding: 14px; line-height: 1.4; }
 .p-mods a { color: var(--ink); }
 .p-wide { grid-column: 1 / -1 !important; }
-.p-pins code { font: .9rem var(--mono); color: var(--acc); } .p-pins tbody th { font-weight: 600; } .p-pins td { color: var(--dim); }
+.p-pins code { font: .9rem var(--mono); color: var(--link); } .p-pins tbody th { font-weight: 600; } .p-pins td { color: var(--dim); }
 
 .is-wpe-grid .p-session { grid-column: span 7; grid-row: span 2; }
 .is-wpe-grid > :nth-child(2), .is-wpe-grid > :nth-child(3) { grid-column: span 5; }

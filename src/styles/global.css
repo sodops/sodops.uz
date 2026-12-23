@@ -4,7 +4,7 @@
 @import './overview.css' layer(components);
 @import './pages.css' layer(components);
 
-/* theme-init.js sets html.dark for every wallpaper with a dark palette (all but raster). */
+/* theme-init.js sets html.dark for every wallpaper with a dark palette (LIGHT there lists the others). */
 @custom-variant dark (&:where(.dark, .dark *));
 @plugin '@tailwindcss/typography';
 

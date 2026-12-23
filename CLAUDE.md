@@ -46,15 +46,15 @@ pnpm todos           # List all TODO(sodiq) placeholders across the codebase
 ## 3. Design: The Workstation
 
 - **Idea**: the home page behaves like a tiling desktop (niri). Six workspaces stack vertically; each holds windows in columns on a horizontal strip. Overview zooms out to all of them (button or `O`); on phones it shows cards. Without JavaScript it is an ordinary scrolling page.
-- **A wallpaper is the theme**: `moire` (default), `strands`, `raster` (the only light one), `tiles`. The choice is `data-wall` on `<html>`, stored in `localStorage` as `wall`. `public/theme-init.js` runs in `<head>` before the first paint and adds the class `dark` for all but `raster`. It repeats each `--win` colour from `wall.css`: change both together.
-- **Styles** in `src/styles/`: `wall.css` (the four palettes), `site.css` (bar, windows, home page), `overview.css`, `pages.css` (project pages), `global.css` (Tailwind and inner pages). Take colours from the palette variables, never as fixed values.
-- **Browser scripts** in `public/ws/`, plain files without a framework: `strip.js` (workspaces, Overview), `wall.js`, `monitor.js`, `model.js`, `tools.js`.
+- **A wallpaper is the theme**: 22 of them, `split` (the logo) is the default, five are light. The visitor picks one from the palette in the bar, where a chip is a small tiled screen in the colours of its theme. The choice is `data-wall` on `<html>`, stored in `localStorage` as `wall`. `public/theme-init.js` runs in `<head>` before the first paint and adds the class `dark` for all but the light ones. A theme lives in four places: the names in `src/lib/walls.ts`, the palette in `wall.css`, the drawing in `public/ws/walls.js` (`raster` and `tiles`: `wall.js`) and the `--win` colour in `theme-init.js`. `src/lib/walls.test.ts` checks that they agree and that text is readable.
+- **Styles** in `src/styles/`: `wall.css` (the palettes), `site.css` (bar, windows, home page), `overview.css`, `pages.css` (project pages), `global.css` (Tailwind and inner pages). Take colours from the palette variables, never as fixed values.
+- **Browser scripts** in `public/ws/`, plain files without a framework: `strip.js` (workspaces, Overview), `walls.js`, `wall.js`, `monitor.js`, `model.js`, `tools.js`.
 - **Texts**: page texts and code windows are HTML files in `src/work/`; texts that the admin can edit are in `src/lib/site-content.ts`, rendered with `getSiteCopy()` inside an element of their own with `data-edit-key`; profile addresses are in `strings.site`.
 - **Code windows** are copies. A link with line numbers names the commit the code was copied from, never a branch (`src/lib/code-links.test.ts`). Compare the window with that commit when you add one.
 - **Copy**: plain words and checkable facts. No arrows added to links, no `·` joiners, no decorative labels above headings. Simulated data is labelled as simulated.
 - **Motion**: only as an answer to the visitor, apart from the slow wallpaper. Respect `prefers-reduced-motion: reduce` everywhere.
 - **No view transitions**: navigation is a full page load.
-- **Rejected by Sodiq as the look of the site, do not propose again**: night, moon and mountain scenes, ikat, pale green.
+- **Rejected by Sodiq as the look of the site, do not propose again**: night, moon and mountain scenes, ikat, pale green, and the former green (`moire`) and red (`strands`) themes.
 
 ---
 

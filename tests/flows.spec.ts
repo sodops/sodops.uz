@@ -111,7 +111,9 @@ test.describe('Playwright User Flows & Micro-Interactions', () => {
     const verifyGuards = setupPageGuards(page);
     await page.goto('/');
 
-    await page.getByRole('button', { name: 'Raster wallpaper' }).click();
+    await page.getByRole('button', { name: 'Colour theme' }).click();
+    await page.getByRole('button', { name: 'Raster theme' }).click();
+    await page.keyboard.press('Escape');
 
     // Navigate to /uses
     await page.click('nav a[href="/uses"]');

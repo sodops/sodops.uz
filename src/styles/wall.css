@@ -1,22 +1,150 @@
 /* ---------- a wallpaper is a theme ---------- */
-:root, [data-wall='moire'] {
-  --ground: #0c2a30; --wall-1: #14444c; --wall-2: #2f8088; --wall-3: #d9b43a;
-  --win: #0a1d21; --raise: #12292e; --line: #26444a; --ink: #edf2ea; --dim: #a6bcba;
-  --acc: #ffd23d; --on-acc: #1a1600; --link: #ffd23d;
-  --ok: #6fd6a4; --warn: #ffad42; --crit: #ff6f5e; --str: #a9dfc4; --num: #ffb98a;
+/* The names are listed in src/lib/walls.ts, the drawings in public/ws/walls.js and wall.js. */
+:root, [data-wall='split'] {
+  --ground: #111111; --wall-1: #3a3a3a; --wall-2: #8c8c8c; --wall-3: #ffffff;
+  --win: #0a0a0a; --raise: #1c1c1c; --line: #363636; --ink: #ffffff; --dim: #bdbdbd;
+  --acc: #ffffff; --on-acc: #111111; --link: #ffffff;
+  --ok: #7fd69a; --warn: #ffc04d; --crit: #ff7a6e; --str: #d6d6d6; --num: #a6a6a6;
   color-scheme: dark;
 }
-[data-wall='strands'] {
-  --ground: #3d1217; --wall-1: #6a2229; --wall-2: #b3473f; --wall-3: #f0a07e;
-  --win: #1f0d10; --raise: #2e1519; --line: #51292e; --ink: #f8ece7; --dim: #d2aea8;
-  --acc: #ffb3a3; --on-acc: #2b0a0c; --link: #ffb3a3;
-  --ok: #8fd4a8; --warn: #ffc15c; --crit: #ff7a7a; --str: #f0cf9c; --num: #f7a8c0;
+[data-wall='yamato'] {
+  --ground: #0b1220; --wall-1: #16243a; --wall-2: #3d5f8c; --wall-3: #e6f5ff;
+  --win: #080d18; --raise: #131d30; --line: #2a3b57; --ink: #eef5fc; --dim: #a3b4ca;
+  --acc: #bfe4ff; --on-acc: #06131f; --link: #a5d6ff;
+  --ok: #7ed9b0; --warn: #f5c26b; --crit: #ff8080; --str: #a4dcc4; --num: #f0c795;
+  color-scheme: dark;
+}
+[data-wall='cobalt'] {
+  --ground: #0b3fc6; --wall-1: #072a92; --wall-2: #3f74f5; --wall-3: #ffc800;
+  --win: #06206f; --raise: #0c2f94; --line: #3560cf; --ink: #ffffff; --dim: #cbd9ff;
+  --acc: #ffc800; --on-acc: #1a1400; --link: #ffd84a;
+  --ok: #7cf0b4; --warn: #ffc06a; --crit: #ffa79c; --str: #a5f0c4; --num: #ffd08a;
+  color-scheme: dark;
+}
+[data-wall='damascus'] {
+  --ground: #1b2126; --wall-1: #2e373f; --wall-2: #788793; --wall-3: #d3e2ec;
+  --win: #12171b; --raise: #222a31; --line: #3f4b55; --ink: #f1f4f6; --dim: #aebbc6;
+  --acc: #b4d2e6; --on-acc: #0e1a22; --link: #b4d2e6;
+  --ok: #8fd3a6; --warn: #eec074; --crit: #ff8f82; --str: #b5d6ae; --num: #eac49c;
+  color-scheme: dark;
+}
+[data-wall='coat'] {
+  --ground: #0d1838; --wall-1: #1b2b58; --wall-2: #a48748; --wall-3: #ece3c8;
+  --win: #091129; --raise: #152247; --line: #33446f; --ink: #f4f1e8; --dim: #b0b8cf;
+  --acc: #d9bd78; --on-acc: #1b1404; --link: #e2c988;
+  --ok: #86d6a8; --warn: #f2b765; --crit: #ff8d80; --str: #b3d9a8; --num: #c9cfe0;
+  color-scheme: dark;
+}
+[data-wall='taxi'] {
+  --ground: #0d0d0d; --wall-1: #2b2600; --wall-2: #ffcf00; --wall-3: #ffcf00;
+  --win: #090909; --raise: #1b1a16; --line: #3a382f; --ink: #fffdf2; --dim: #c4c0b0;
+  --acc: #ffcf00; --on-acc: #0d0d0d; --link: #ffcf00;
+  --ok: #7ddc8c; --warn: #ff9f2e; --crit: #ff7566; --str: #e8dc9a; --num: #ffb36b;
+  color-scheme: dark;
+}
+[data-wall='mandarin'] {
+  --ground: #f8f2e6; --wall-1: #ecdcbd; --wall-2: #ff8200; --wall-3: #17130d;
+  --win: #fffbf3; --raise: #f3eadb; --line: #d9cbb3; --ink: #17130d; --dim: #574e40;
+  --acc: #ff8200; --on-acc: #17130d; --link: #8f4600;
+  --ok: #1f6b3a; --warn: #8a5200; --crit: #b0201c; --str: #3f6212; --num: #8a4300;
+  color-scheme: light;
+}
+[data-wall='dots'] {
+  --ground: #f5f4f0; --wall-1: #dddbd4; --wall-2: #ff2e93; --wall-3: #111111;
+  --win: #fdfcfa; --raise: #ecebe6; --line: #cfcdc6; --ink: #111111; --dim: #4f4d4a;
+  --acc: #ff2e93; --on-acc: #111111; --link: #b8005c;
+  --ok: #17693a; --warn: #855000; --crit: #b3201a; --str: #3d6114; --num: #8a4300;
+  color-scheme: light;
+}
+[data-wall='amber'] {
+  --ground: #160d03; --wall-1: #4a2c06; --wall-2: #c47a08; --wall-3: #ffc84a;
+  --win: #0f0902; --raise: #251705; --line: #4d330f; --ink: #ffd992; --dim: #cf9d4f;
+  --acc: #ffb31a; --on-acc: #1c1002; --link: #ffc34d;
+  --ok: #b5cc5a; --warn: #ffc02e; --crit: #ff7f5c; --str: #e6cf7a; --num: #ffa94d;
+  color-scheme: dark;
+}
+[data-wall='gruvbox'] {
+  --ground: #2e2620; --wall-1: #65503d; --wall-2: #7fa79b; --wall-3: #dba632;
+  --win: #221b16; --raise: #3a3028; --line: #5e4d3e; --ink: #f5e6c0; --dim: #cbb692;
+  --acc: #dba632; --on-acc: #241a0c; --link: #9cc2b4;
+  --ok: #b9bf4a; --warn: #f2b53a; --crit: #ff8068; --str: #c3c25c; --num: #e2a3b2;
+  color-scheme: dark;
+}
+[data-wall='tokyo'] {
+  --ground: #1d2033; --wall-1: #3a4169; --wall-2: #8592d6; --wall-3: #f2a7cf;
+  --win: #161827; --raise: #262a42; --line: #3f466b; --ink: #dfe4fb; --dim: #a9b1d6;
+  --acc: #f0a3cc; --on-acc: #2a1022; --link: #a5b4f7;
+  --ok: #a3d47a; --warn: #e8b765; --crit: #ff8397; --str: #b6d68a; --num: #ffa878;
+  color-scheme: dark;
+}
+[data-wall='nord'] {
+  --ground: #2b3342; --wall-1: #435269; --wall-2: #7d9fc2; --wall-3: #e3ecf4;
+  --win: #212835; --raise: #343e50; --line: #51607a; --ink: #eceff4; --dim: #b9c4d6;
+  --acc: #8fc4dc; --on-acc: #14222e; --link: #9acbe0;
+  --ok: #a9c98c; --warn: #ebcb8b; --crit: #f59aa2; --str: #b0cc97; --num: #d3a9ca;
+  color-scheme: dark;
+}
+[data-wall='copper'] {
+  --ground: #150e09; --wall-1: #3b2415; --wall-2: #b87038; --wall-3: #ffd9ae;
+  --win: #100a06; --raise: #251810; --line: #4d3422; --ink: #fbf1e6; --dim: #c9b09a;
+  --acc: #e59a5c; --on-acc: #1f1006; --link: #f0ab70;
+  --ok: #9fcf8a; --warn: #f5c451; --crit: #ff8a70; --str: #c3d08a; --num: #f5b47c;
+  color-scheme: dark;
+}
+[data-wall='blueprint'] {
+  --ground: #0f3f94; --wall-1: #4f7fd0; --wall-2: #a9c8f7; --wall-3: #ffffff;
+  --win: #0a2f73; --raise: #164aa5; --line: #4a78c4; --ink: #ffffff; --dim: #c9dcfa;
+  --acc: #ffffff; --on-acc: #0b347d; --link: #d3e5ff;
+  --ok: #a5efc0; --warn: #ffdc7a; --crit: #ffada0; --str: #c4f0b0; --num: #ffdf9e;
+  color-scheme: dark;
+}
+[data-wall='espresso'] {
+  --ground: #1d1410; --wall-1: #3a271d; --wall-2: #99704e; --wall-3: #f2e2c6;
+  --win: #160f0b; --raise: #2d2019; --line: #54402f; --ink: #faf3e7; --dim: #c9b8a4;
+  --acc: #f0dfc0; --on-acc: #26180f; --link: #ecd3a8;
+  --ok: #a8cf95; --warn: #f2c56b; --crit: #ff9580; --str: #c5cf96; --num: #e8bd8c;
+  color-scheme: dark;
+}
+[data-wall='aubergine'] {
+  --ground: #1f1020; --wall-1: #43233f; --wall-2: #b08a42; --wall-3: #f3dc9b;
+  --win: #170b18; --raise: #301a30; --line: #5a3a56; --ink: #f8f0e6; --dim: #cbb6c6;
+  --acc: #d9b45f; --on-acc: #221023; --link: #e6c67c;
+  --ok: #a3d19a; --warn: #f5c95f; --crit: #ff9a8c; --str: #c8d292; --num: #ecc085;
+  color-scheme: dark;
+}
+[data-wall='sand'] {
+  --ground: #eae0cd; --wall-1: #d3c3a5; --wall-2: #ab9470; --wall-3: #34366f;
+  --win: #f7f1e5; --raise: #ece2d0; --line: #cdbfa5; --ink: #231e18; --dim: #5e5444;
+  --acc: #2e3187; --on-acc: #fbf7ee; --link: #2e3187;
+  --ok: #2a6733; --warn: #844d00; --crit: #a5281c; --str: #3b6120; --num: #8a4510;
+  color-scheme: light;
+}
+[data-wall='lilac'] {
+  --ground: #e4e1ec; --wall-1: #cbc3e2; --wall-2: #a594d6; --wall-3: #d9f21c;
+  --win: #f4f2f9; --raise: #e7e3f0; --line: #c4bdd6; --ink: #24114a; --dim: #584c73;
+  --acc: #4c2a96; --on-acc: #ffffff; --link: #4c2a96;
+  --ok: #1c6641; --warn: #7f4c00; --crit: #aa2039; --str: #28624b; --num: #873c1c;
+  color-scheme: light;
+}
+[data-wall='oled'] {
+  --ground: #000000; --wall-1: #5c5c5c; --wall-2: #a3a3a3; --wall-3: #ffffff;
+  --win: #000000; --raise: #141414; --line: #3a3a3a; --ink: #ffffff; --dim: #a8a8a8;
+  --acc: #ffffff; --on-acc: #000000; --link: #ffffff;
+  --ok: #74d394; --warn: #f5b84c; --crit: #ff7a6e; --str: #a9d98a; --num: #f2b98a;
+  color-scheme: dark;
+}
+[data-wall='prism'] {
+  --ground: #0d0d0e; --wall-1: #1c1c1f; --wall-2: #3a3a3f; --wall-3: #f4f1e8;
+  --win: #0a0a0b; --raise: #18181a; --line: #343438; --ink: #f6f4ee; --dim: #aaa8a2;
+  --acc: #f7c948; --on-acc: #1a1400; --link: #f7c948;
+  --ok: #74cf8c; --warn: #ffb04a; --crit: #ff7a68; --str: #a8d67f; --num: #f4ab7c;
+  color-scheme: dark;
 }
 [data-wall='raster'] {
   --ground: #cfd6d8; --wall-1: #9db0b9; --wall-2: #4a72d8; --wall-3: #0a3ccf;
   --win: #f6f7f5; --raise: #e7ebea; --line: #c3ccce; --ink: #12191b; --dim: #414f55;
   --acc: #0a3ccf; --on-acc: #ffffff; --link: #0a3ccf;
-  --ok: #0c7a4b; --warn: #a65a00; --crit: #c4281c; --str: #0c6b46; --num: #a13a10;
+  --ok: #0b7547; --warn: #9a5300; --crit: #c4281c; --str: #0c6b46; --num: #a13a10;
   color-scheme: light;
 }
 [data-wall='tiles'] {
@@ -24,8 +152,9 @@
   --win: #17191b; --raise: #242729; --line: #3e4347; --ink: #f1f1ee; --dim: #b3b8bb;
   --acc: #74d7ff; --on-acc: #03202c; --link: #74d7ff;
   --ok: #7fd6a0; --warn: #ffbd59; --crit: #ff7b6b; --str: #b9e08f; --num: #ffc48a;
+  color-scheme: dark;
 }
 
 .wall { position: fixed; inset: 0; width: 100%; height: 100%; height: 100lvh; z-index: -1; }
 /* On a phone all text lies on the wallpaper, so the form steps back. */
-@media (max-width: 899.98px) { .wall { opacity: .2; } [data-wall='raster'] .wall, [data-wall='tiles'] .wall { opacity: .13; } }
+@media (max-width: 899.98px) { .wall { opacity: .2; } html:not(.dark) .wall, :is([data-wall='tiles'], [data-wall='nord'], [data-wall='blueprint']) .wall { opacity: .13; } }

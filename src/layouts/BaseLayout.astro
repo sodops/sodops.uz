@@ -51,11 +51,11 @@ const siteIndexing = (
 ---
 
 <!doctype html>
-<html lang="en" class="dark" data-wall="moire">
+<html lang="en" class="dark" data-wall="split">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0a1d21" />
+    <meta name="theme-color" content="#0a0a0a" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href={seasonFavicon(new Date())} />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -118,6 +118,7 @@ const siteIndexing = (
     <p class="sr" data-say aria-live="polite"></p>
     <CommandPalette client:idle />
     {monitor && <script is:inline src="/ws/model.js" defer></script>}
+    <script is:inline src="/ws/walls.js" defer></script>
     <script is:inline src="/ws/wall.js" defer></script>
     {monitor && <script is:inline src="/ws/monitor.js" defer></script>}
     <script is:inline src="/ws/tools.js" defer></script>

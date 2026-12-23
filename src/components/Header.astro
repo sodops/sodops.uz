@@ -1,6 +1,7 @@
 ---
 import { strings } from '../lib/strings';
 import { getSiteCopy } from '../lib/site-content';
+import { WALLS } from '../lib/walls';
 
 interface Props {
   /** On the home page the links move to a workspace instead of loading the page. */
@@ -8,7 +9,6 @@ interface Props {
 }
 const { home = false } = Astro.props;
 const base = home ? '' : '/';
-const walls = ['Moire', 'Raster', 'Strands', 'Tiles'];
 const workspaces = [['ai-home', 'AI HOME'], ['sodops', 'sodops.uz'], ['wallctl', 'wallctl'], ['more', 'More work']];
 ---
 
@@ -24,14 +24,16 @@ const workspaces = [['ai-home', 'AI HOME'], ['sodops', 'sodops.uz'], ['wallctl',
   </nav>
   <div class="bar-end">
     <span class="clock only-wide">Tashkent <time data-clock></time></span>
-    <div class="swatches" role="group" aria-label="Wallpaper">
-      {walls.map((name) => (
-        <button type="button" data-run={`auto-start ${name.toLowerCase()}`} aria-pressed={name === 'Moire' ? 'true' : 'false'} title={name} aria-label={`${name} wallpaper`}>
-          <canvas data-thumb={name.toLowerCase()} width="48" height="32" aria-hidden="true"></canvas>
-        </button>
+    <button type="button" class="chip-btn" popovertarget="themes" aria-label="Colour theme" title="Colour theme"><i class="chip"></i></button>
+    <div id="themes" class="themes" popover role="group" aria-label="Colour theme">
+      <p class="win-bar"><span class="win-title">theme</span><span class="win-title" data-wall-name>Split</span></p>
+      {Object.entries(WALLS).map(([kind, walls]) => (
+        <div class="chips" role="group" aria-label={kind}>
+          <p>{kind}</p>
+          {walls.map(([id, name]) => <button type="button" class="chip" data-wall={id} data-run={`auto-start ${id}`} aria-pressed={id === 'split' ? 'true' : 'false'} title={name} aria-label={`${name} theme`}></button>)}
+        </div>
       ))}
     </div>
-    <button type="button" class="one-wall" data-run="next" aria-label="Next wallpaper"><canvas data-thumb="next" width="88" height="60" aria-hidden="true"></canvas></button>
     <button id="cmd-k-trigger" type="button" class="icon-btn only-wide" data-search aria-keyshortcuts="Meta+K Control+K" title="Search (Ctrl+K)">
       <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
         <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
