@@ -108,7 +108,7 @@ describe('Content & SEO: Canonical, OpenGraph, Twitter & Single H1 Hierarchy', (
       'property="og:locale" content="en_US"',
       'name="twitter:image:alt"',
       'rel="icon" href="/favicon.ico" sizes="32x32"',
-      'rel="icon" type="image/svg+xml" href="/favicon.svg"',
+      'rel="icon" type="image/svg+xml" href={seasonFavicon(',
       'rel="apple-touch-icon" href="/apple-touch-icon.png"',
       'rel="manifest" href="/site.webmanifest"',
     ]) assert.ok(layout.includes(tag), tag);

@@ -9,18 +9,17 @@ const sharp = createRequire(require.resolve('astro/package.json'))('sharp');
 const file = (name) => new URL(`../public/${name}`, import.meta.url);
 const svg = readFileSync(file('favicon.svg'), 'utf8');
 
-// The mark sits on an even 32-unit grid, so every edge is a whole pixel at 16, 32, 48, 192 and 512.
-const render = (size, viewBox = '0 0 32 32', source = svg) =>
-  sharp(Buffer.from(source.replace('viewBox="0 0 32 32"', `width="${size}" height="${size}" viewBox="${viewBox}"`)));
+const render = (size, viewBox = '0 0 64 64', source = svg) =>
+  sharp(Buffer.from(source.replace('viewBox="0 0 64 64"', `width="${size}" height="${size}" viewBox="${viewBox}"`)));
 const png = (image) => image.png({ compressionLevel: 9 }).toBuffer();
 
 // Opaque and full bleed: the system cuts the shape. `scale` is pixels per grid unit.
 const fullBleed = (size, scale) => {
   const units = size / scale;
-  const start = (32 - units) / 2;
+  const start = (64 - units) / 2;
   // A square plate: rounded corners would leave a faint seam against the background.
-  const square = svg.replace(' rx="7"', '');
-  return png(render(size, `${start} ${start} ${units} ${units}`, square).flatten({ background: '#0a1e22' }));
+  const square = svg.replace(' rx="14"', '');
+  return png(render(size, `${start} ${start} ${units} ${units}`, square).flatten({ background: '#111111' }));
 };
 
 const icoSizes = [16, 32, 48];
@@ -43,6 +42,6 @@ writeFileSync(file('favicon.ico'), Buffer.concat([header, ...images]));
 
 writeFileSync(file('icon-192.png'), await png(render(192)));
 writeFileSync(file('icon-512.png'), await png(render(512)));
-writeFileSync(file('apple-touch-icon.png'), await fullBleed(180, 5));
-// At 12 the mark reaches 178px from the centre, inside the 205px maskable safe circle.
-writeFileSync(file('icon-maskable-512.png'), await fullBleed(512, 12));
+writeFileSync(file('apple-touch-icon.png'), await fullBleed(180, 2.5));
+// At 6 the mark reaches at most 183px from the centre, inside the 205px maskable safe circle.
+writeFileSync(file('icon-maskable-512.png'), await fullBleed(512, 6));
