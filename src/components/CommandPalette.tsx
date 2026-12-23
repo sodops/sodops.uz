@@ -134,14 +134,11 @@ export default function CommandPalette() {
   // Combined & filtered items
   const filteredItems = useMemo(() => {
     const all = [...defaultActions, ...searchItems];
-    const q = query.trim().toLowerCase();
-    if (!q) return all;
+    const words = query.trim().toLowerCase().split(/\s+/);
 
     return all.filter((item) => {
-      const matchTitle = item.title.toLowerCase().includes(q);
-      const matchDesc = item.description?.toLowerCase().includes(q);
-      const matchKeywords = item.keywords?.toLowerCase().includes(q);
-      return matchTitle || matchDesc || matchKeywords;
+      const text = `${item.title} ${item.description ?? ''} ${item.keywords ?? ''}`.toLowerCase();
+      return words.every((word) => text.includes(word));
     });
   }, [query, searchItems, defaultActions]);
 
@@ -326,7 +323,7 @@ export default function CommandPalette() {
                     onMouseMove={() => setSelectedIndex(index)}
                     class={`flex items-center justify-between px-3 py-2.5 cursor-pointer ${
                       isSelected
-                        ? 'bg-accent-soft'
+                        ? 'bg-surface'
                         : ''
                     }`}
                   >

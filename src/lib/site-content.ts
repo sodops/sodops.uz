@@ -12,7 +12,7 @@ export const SITE_COPY = {
   "now.title": "Now",
   "now.intro": "Where I work, what I study and what I am building.",
   "now.engineering.title": "Work",
-  "now.engineering.body": "I work at Registan, a learning centre in Tashkent. Before that I was a DevOps intern at Innova networks, which runs infrastructure, networks and servers for other businesses. In my own time I have just rebuilt this site.",
+  "now.engineering.body": "I work at Registan, a learning centre in Tashkent. Before that I was a DevOps intern at Innova networks, which runs infrastructure, networks and servers for other businesses. In December 2026 I rebuilt this site.",
   "now.engineering.link": "Explore the projects",
   "now.learning.title": "Study",
   "now.learning.body": "Bachelor's degree in Artificial Intelligence at TSUE in Tashkent, September 2023 to June 2027. I have taken part in the ICPC programming contest.",

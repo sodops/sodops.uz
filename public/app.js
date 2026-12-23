@@ -46,7 +46,7 @@
         if (match && match[1]) {
           var badge = document.createElement('span');
           badge.className =
-            'code-lang-badge absolute top-2 right-14 text-[10px] font-mono uppercase text-muted select-none';
+            'code-lang-badge absolute top-2 left-3 text-[10px] font-mono uppercase text-muted select-none';
           badge.textContent = match[1];
           badge.setAttribute('aria-hidden', 'true');
           box.appendChild(badge);
@@ -58,8 +58,7 @@
       btn.className =
         'code-copy-btn absolute top-2 right-2 px-2 py-1 text-[11px] font-mono rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 opacity-0 hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer';
       btn.setAttribute('aria-live', 'polite');
-      btn.textContent = 'Copy';
-      btn.setAttribute('aria-label', 'Copy code to clipboard');
+      btn.textContent = 'Copy code';
 
       box.addEventListener('mouseenter', function () {
         btn.style.opacity = '1';
@@ -77,7 +76,7 @@
           btn.textContent = 'Copy failed: select the code';
         }
         setTimeout(function () {
-          btn.textContent = 'Copy';
+          btn.textContent = 'Copy code';
         }, 2000);
       });
 

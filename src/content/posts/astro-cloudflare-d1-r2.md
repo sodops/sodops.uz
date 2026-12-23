@@ -2,7 +2,7 @@
 title: 'Deploying Astro on Cloudflare Workers with D1 and R2'
 slug: 'astro-cloudflare-d1-r2'
 published_at: 2026-10-02T14:30:00Z
-excerpt: 'Architecting a fast, serverless publishing site with edge SQLite, asset object storage, and zero cold-start rendering.'
+excerpt: 'How to run an Astro site on Cloudflare Workers: posts in a D1 database, image uploads to R2 and a cache that is cleared when a post changes.'
 cover_image: ''
 draft: false
 tags: ['astro', 'cloudflare', 'd1', 'r2', 'devops']
@@ -38,19 +38,15 @@ Furthermore, Astro's hybrid rendering allows static assets to be served directly
 
 ## Configuring Cloudflare D1 with TypeScript
 
-Cloudflare D1 runs SQLite directly at the edge. To type your D1 bindings in Astro, augment the `App.Locals` interface:
+Cloudflare D1 runs SQLite directly at the edge. To type your bindings, extend `Cloudflare.Env`:
 
 ```typescript
 // src/env.d.ts
-declare namespace App {
-  interface Locals {
-    runtime: {
-      env: {
-        DB: D1Database;
-        UPLOADS_BUCKET: R2Bucket;
-        SITE_URL: string;
-      };
-    };
+declare namespace Cloudflare {
+  interface Env {
+    DB: D1Database;
+    UPLOADS_BUCKET: R2Bucket;
+    SITE_URL: string;
   }
 }
 ```
@@ -66,7 +62,7 @@ const { results } = await env.DB.prepare(
 
 ## Handling Image Uploads to R2
 
-When uploading images through a private admin panel, we can stream the `FormData` file buffer directly to R2 without storing anything on disk:
+When uploading images through a private admin panel, we can send the `FormData` file to R2 without storing anything on disk. This short version leaves out the login check, the size limit and the check of the file's first bytes, which a real upload needs:
 
 ```typescript
 import { env } from 'cloudflare:workers';
@@ -86,8 +82,8 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response('Invalid file type', { status: 415 });
   }
 
-  const key = `posts/${Date.now()}-${file.name}`;
-  await UPLOADS_BUCKET.put(key, file.stream(), {
+  const key = `posts/${crypto.randomUUID()}`;
+  await UPLOADS_BUCKET.put(key, file, {
     httpMetadata: { contentType: file.type },
   });
 
@@ -99,11 +95,12 @@ export const POST: APIRoute = async ({ request }) => {
 
 ## Tag-Based Cache Invalidation
 
-Instead of having to wait for a 5-minute CDN cache TTL, Astro 7 introduces route-level cache tagging. When a post is updated in the admin panel, the API simply invalidates the `blog` tag:
+Instead of having to wait for a 5-minute CDN cache TTL, Astro 7 introduces route-level cache tagging. When a post is updated in the admin panel, the API purges the `blog` tag:
 
 ```typescript
 // Inside post update API handler
-await Astro.cache.invalidate({ tags: ['blog'] });
+import { cache } from 'cloudflare:workers';
+await cache.purge({ tags: ['blog'] });
 ```
 
-This purges Cloudflare CDN's edge cache across every data center globally in milliseconds, giving readers instantaneous access to the new content.
+Readers get the new text on their next visit, without waiting for the cache to expire.

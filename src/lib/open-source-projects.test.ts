@@ -15,6 +15,15 @@ describe('open source projects list', () => {
     }
   });
 
+  it('fits page titles and descriptions into a search result', () => {
+    for (const p of OPEN_SOURCE_PROJECTS) {
+      assert.ok(p.kind.trim(), `${p.repo} needs a kind`);
+      const title = `${p.name}: ${p.kind} - sodops.uz`;
+      assert.ok(title.length <= 60, `${title.length} characters: ${title}`);
+      assert.ok(p.description.length <= 160, `${p.repo}: description has ${p.description.length} characters`);
+    }
+  });
+
   it('builds github.com/sodops repository URLs', () => {
     assert.equal(repoUrl({ repo: 'wallctl' }), 'https://github.com/sodops/wallctl');
   });
@@ -24,8 +33,8 @@ import { mergeWithGitHub } from './open-source-projects';
 
 describe('mergeWithGitHub', () => {
   const curated = [
-    { repo: 'wallctl', name: 'wallctl', description: 'd', short: '', tags: ['Bash'] },
-    { repo: 'AI-Home', name: 'AI HOME', description: 'd', short: '', tags: ['Python'] },
+    { repo: 'wallctl', name: 'wallctl', kind: 'k', description: 'd', short: '', tags: ['Bash'] },
+    { repo: 'AI-Home', name: 'AI HOME', kind: 'k', description: 'd', short: '', tags: ['Python'] },
   ];
   const repo = (name: string, extra: Partial<{ fork: boolean; stargazers_count: number }> = {}) => ({
     name,

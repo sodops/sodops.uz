@@ -1,6 +1,6 @@
 # sodops.uz
 
-Fast, minimal, text-first personal publishing platform and infrastructure status monitor for Sodiq (DevOps Engineer & AI Student based in Tashkent, Uzbekistan).
+Fast, minimal, text-first personal publishing platform and infrastructure status monitor for Sodiq (DevOps developer and AI student in Tashkent, Uzbekistan).
 
 Built with **Astro 5 / 7 (on-demand SSR mode)**, **Tailwind CSS v4**, **Preact**, and **Cloudflare Workers / D1 / KV / R2**.
 

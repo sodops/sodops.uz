@@ -284,6 +284,14 @@ main { position: relative; }
 .files th { font: 13.5px/1.6 var(--mono); } .files td { color: var(--dim); }
 .study-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; padding: clamp(36px, 7vh, 80px) clamp(8px, 1.6vw, 34px); }
 
+.code-block pre { padding-top: 40px !important; } /* room for the language and Copy */
+
+/* text that would otherwise lie on the lines of the wallpaper */
+@media (min-width: 900px) {
+  .is-last .foot { margin-top: var(--g); padding-inline: 14px; background: var(--win); border-radius: var(--r); }
+  .study-foot { margin-top: var(--g); background: var(--win); border-radius: var(--r); }
+}
+
 @media (min-width: 1700px) { :root { font-size: 18px; --bar: 58px; --g: 16px; } }
 
 /* ---------- small screens: an ordinary page ---------- */
@@ -361,3 +369,4 @@ main { position: relative; }
 .p-back a::before { content: ''; width: 8px; height: 8px; margin: 0 9px 0 2px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
 body:not(.is-project) .study h1 { white-space: nowrap; }
 @media (min-width: 900px) { body:not(.is-project) .study h1 { font-size: clamp(2.7rem, 6vw, 6rem); } .study-head .lead { max-width: 25rem; } }
+@media (max-width: 374px) { .bar-end { gap: 6px; } .bar .bar-btn { padding: 0 9px; } }

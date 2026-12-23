@@ -17,13 +17,16 @@ export const GET: APIRoute = async (context) => {
     categories: post.tags,
   }));
 
+  const site = (env?.SITE_URL || context.site?.toString() || 'https://sodops.uz').replace(/\/$/, '');
+
   return rss({
-    title: strings.site.title,
+    title: strings.site.feedTitle,
     description: strings.site.description,
-    site: (env?.SITE_URL || context.site?.toString() || 'https://sodops.uz').replace(/\/$/, ''),
+    site,
     // Match the canonical post URLs, which have no trailing slash
     trailingSlash: false,
     items,
-    customData: `<language>en-us</language>`,
+    xmlns: { atom: 'http://www.w3.org/2005/Atom' },
+    customData: `<language>en-us</language><atom:link href="${site}/feed.xml" rel="self" type="application/rss+xml"/>`,
   });
 };

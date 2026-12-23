@@ -253,7 +253,7 @@
   function label(s) {
     s.ws.querySelectorAll('.win').forEach((w) => hit(s.ws, w)?.setAttribute('aria-label', `${w.getAttribute('aria-label')}, ${s.ws.dataset.title}, ${s.where(w)}`));
   }
-  const quiet = '.win > *, .col-text > *, .ws-head > *, .last'; // unreachable while zoomed out
+  const quiet = '.win > *, .col-text > *, .ws-head > *, .last, .is-last .foot'; // unreachable while zoomed out
   function dress() {
     main.querySelectorAll(quiet).forEach((e) => { e.inert = true; });
     for (const ws of spaces) {

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { strings } from '../lib/strings';
 import { getSiteCopy, type SiteCopyKey } from '../lib/site-content';
 
 export const prerender = false;
@@ -19,7 +20,7 @@ const categories = (['cloud','dev','infra'] as const).map((id) => ({
 
 ---
 
-<BaseLayout title={copy('uses.title')} description={copy('uses.description')}>
+<BaseLayout title={strings.uses.title} description={strings.uses.description}>
   <div class="study">
     <header class="study-head">
       <h1 data-edit-key="uses.title">{copy('uses.title')}</h1>

@@ -4,6 +4,7 @@ import Footer from '../components/Footer.astro';
 import OwnUptime from '../components/OwnUptime.astro';
 import { strings } from '../lib/strings';
 import { getSiteCopy } from '../lib/site-content';
+import { homeJsonLd } from '../lib/structured-data';
 import heroMonitor from '../work/home/hero-monitor.html?raw';
 import aiHome from '../work/home/ai-home.html?raw';
 import sodops from '../work/home/sodops.html?raw';
@@ -17,24 +18,10 @@ Astro.cache.set({ maxAge: 60, swr: 300, tags: ['home', 'projects'] });
 
 const [sodopsTop, sodopsRest] = sodops.split('<!--uptime-->');
 const [servicesTop, servicesEnd, servicesRest] = services.split(/<!--(?:contact|footer)-->/);
-
-const personJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: strings.site.author,
-  url: 'https://sodops.uz',
-  jobTitle: 'DevOps-oriented Developer & AI Student',
-  sameAs: [strings.site.github, strings.site.telegram, strings.site.linkedin],
-  address: {
-    '@type': 'PostalAddress',
-    addressLocality: 'Tashkent',
-    addressCountry: 'Uzbekistan',
-  },
-};
 ---
 
 <BaseLayout title={strings.site.title} home monitor>
-  <script type="application/ld+json" set:html={JSON.stringify(personJsonLd).replace(/</g, '\\u003c')} />
+  <script type="application/ld+json" set:html={homeJsonLd()} />
 
   <section class="ws is-hero" id="home" aria-label="Home" data-title="Home">
     <div class="strip"><div class="track">

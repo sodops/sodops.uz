@@ -50,10 +50,7 @@ const overallStatus = dbError
   : aggregateMonitoringStatus(activeProjects.map((p) => p.current_status));
 ---
 
-<BaseLayout
-  title={getSiteCopy(Astro.locals,'projects.title')}
-  description={getSiteCopy(Astro.locals,'projects.description')}
->
+<BaseLayout title={strings.projects.title} description={strings.projects.description}>
   <div class="study">
     <header class="study-head">
       <h1 data-edit-key="projects.title">{getSiteCopy(Astro.locals,'projects.title')}</h1>

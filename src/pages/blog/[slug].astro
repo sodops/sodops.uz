@@ -4,6 +4,7 @@ import { getCollection, render } from 'astro:content';
 import { strings } from '../../lib/strings';
 import { getPostBySlug, getPublishedPosts } from '../../lib/db';
 import { extractHeadings } from '../../lib/markdown-utils';
+import { modifiedTime, postJsonLd } from '../../lib/structured-data';
 
 // Required: On-demand rendering with Cloudflare edge caching
 export const prerender = false;
@@ -18,8 +19,10 @@ import { env } from 'cloudflare:workers';
 
 let postTitle = '';
 let postId: string | null = null;
+let d1Failed = false;
 let postExcerpt = '';
 let postPublishedAt = new Date();
+let postModifiedTime: string | undefined;
 let postReadingTime = 1;
 let postTags: string[] = [];
 let contentHtml = '';
@@ -39,6 +42,7 @@ if (env?.DB) {
     postTitle = d1Post.title;
     postExcerpt = d1Post.excerpt;
     postPublishedAt = new Date(d1Post.published_at || d1Post.created_at);
+    postModifiedTime = modifiedTime(d1Post.updated_at, postPublishedAt);
     postReadingTime = d1Post.reading_time_minutes;
     postTags = d1Post.tags;
     // Pre-rendered HTML served with < 0.5ms CPU, completely preventing 1102 errors
@@ -63,6 +67,7 @@ if (env?.DB) {
       }
     }
   } catch (err) {
+    d1Failed = true;
     console.warn(`[Blog Post] D1 fetch for slug '${slug}' failed, using fallback:`, err);
   }
 }
@@ -76,6 +81,11 @@ if (!postId) {
   const postIndex = collectionPosts.findIndex((p) => p.data.slug === slug);
 
   if (postIndex === -1) {
+    // The post may exist in D1: a cached 404 would hide it and tell search engines it is gone
+    if (d1Failed) {
+      Astro.cache.set(false);
+      return new Response(null, { status: 503, statusText: 'Service Unavailable' });
+    }
     return new Response(null, { status: 404, statusText: 'Not Found' });
   }
 
@@ -105,7 +115,7 @@ if (!postId) {
 }
 
 // Edge cache tags: group tag 'blog' plus specific post tag
-Astro.cache.set({
+Astro.cache.set(d1Failed ? false : {
   maxAge: 300,
   swr: 600,
   tags: ['blog', `post-${slug}`],
@@ -116,24 +126,15 @@ function formatDate(date: Date): string {
   return dateFormat.format(date);
 }
 
-const siteBase = (import.meta.env.SITE_URL || Astro.site?.toString() || 'https://sodops.uz').replace(/\/$/, '');
-const postUrl = new URL(Astro.url.pathname.replace(/\/+$/, ''), siteBase).toString();
-
-// JSON-LD structured data for BlogPosting
-const schemaOrgArticle = {
-  '@context': 'https://schema.org',
-  '@type': 'BlogPosting',
-  headline: postTitle,
-  description: postExcerpt,
-  url: postUrl,
-  datePublished: postPublishedAt.toISOString(),
-  author: {
-    '@type': 'Person',
-    name: strings.site.author,
-    url: siteBase,
-  },
-  keywords: postTags.join(', '),
-};
+const publishedTime = postPublishedAt.toISOString();
+const schemaOrgPost = postJsonLd({
+  slug,
+  title: postTitle,
+  excerpt: postExcerpt,
+  publishedTime,
+  modifiedTime: postModifiedTime,
+  tags: postTags,
+});
 ---
 
 <BaseLayout
@@ -141,7 +142,8 @@ const schemaOrgArticle = {
   description={postExcerpt}
   bodyClass="is-study is-project is-post"
   article={{
-    publishedTime: postPublishedAt.toISOString(),
+    publishedTime,
+    modifiedTime: postModifiedTime,
     tags: postTags,
   }}
 >
@@ -154,7 +156,7 @@ const schemaOrgArticle = {
   ></div>
 
   <!-- JSON-LD Structured Data -->
-  <script type="application/ld+json" set:html={JSON.stringify(schemaOrgArticle).replace(/</g, '\\u003c')} />
+  <script type="application/ld+json" set:html={schemaOrgPost} />
 
   <article class="study">
     <p class="p-back"><a href="/blog">{strings.blog.backToBlog}</a></p>
@@ -166,7 +168,7 @@ const schemaOrgArticle = {
       </h1>
 
       <div class="flex flex-wrap items-center gap-2 sm:gap-4">
-        <time datetime={postPublishedAt.toISOString()}>
+        <time datetime={publishedTime}>
           {formatDate(postPublishedAt)}
         </time>
         <span>
@@ -236,7 +238,7 @@ const schemaOrgArticle = {
         <button
           type="button"
           id="share-btn"
-          class="btn"
+          class="btn gap-2"
         >
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -259,6 +261,7 @@ const schemaOrgArticle = {
     </div>
 
     <!-- Prev / Next Post Navigation -->
+    {(prevPostLink || nextPostLink) && (
     <nav
       aria-label="Previous and Next post"
       class="grid grid-cols-1 gap-4 sm:grid-cols-2"
@@ -297,5 +300,6 @@ const schemaOrgArticle = {
         )
       }
     </nav>
+    )}
   </div></div></article>
 </BaseLayout>

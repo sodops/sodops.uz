@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import OwnUptime from '../../components/OwnUptime.astro';
 import { OPEN_SOURCE_PROJECTS, projectPath } from '../../lib/open-source-projects';
+import { projectJsonLd } from '../../lib/structured-data';
 
 export const prerender = false;
 
@@ -9,11 +10,14 @@ const pages = import.meta.glob<string>('../../work/projects/*.html', { query: '?
 const project = OPEN_SOURCE_PROJECTS.find((p) => projectPath(p) === Astro.url.pathname.replace(/\/$/, ''));
 if (!project) return Astro.rewrite('/404');
 const [before, after] = pages[`../../work${projectPath(project)}.html`].split('<!--uptime-->');
+const ogImage = `/og/${projectPath(project).split('/').pop()}.png`;
+const title = `${project.name}: ${project.kind}`;
 const lab = project.repo === 'AI-Home';
 Astro.cache.set({ maxAge: 60, swr: 300, tags: ['projects'] });
 ---
 
-<BaseLayout title={project.name} description={project.short} bodyClass={lab ? 'is-study' : undefined} monitor={lab}>
+<BaseLayout {title} description={project.description} {ogImage} ogImageAlt={title} bodyClass={lab ? 'is-study' : undefined} monitor={lab}>
+  <script type="application/ld+json" set:html={projectJsonLd(project, ogImage)} />
   <article class="study">
     {after === undefined ? <Fragment set:html={before} /> : <Fragment><Fragment set:html={before} /><OwnUptime small /><Fragment set:html={after} /></Fragment>}
   </article>

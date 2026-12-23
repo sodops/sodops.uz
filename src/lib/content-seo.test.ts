@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateSitemapXml, generateRobotsTxt } from './sitemap-utils';
 import { calculateReadingTimeMinutes } from './markdown-utils';
+import { strings } from './strings';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -98,6 +99,42 @@ describe('Content & SEO: Canonical, OpenGraph, Twitter & Single H1 Hierarchy', (
     assert.ok(layout.includes('name="twitter:title"'));
     assert.ok(layout.includes('name="twitter:description"'));
     assert.ok(layout.includes('name="twitter:image"'));
+
+    // Image details, locale, icons and manifest
+    for (const tag of [
+      'property="og:image:width" content="1200"',
+      'property="og:image:height" content="630"',
+      'property="og:image:alt"',
+      'property="og:locale" content="en_US"',
+      'name="twitter:image:alt"',
+      'rel="icon" href="/favicon.ico" sizes="32x32"',
+      'rel="icon" type="image/svg+xml" href="/favicon.svg"',
+      'rel="apple-touch-icon" href="/apple-touch-icon.png"',
+      'rel="manifest" href="/site.webmanifest"',
+    ]) assert.ok(layout.includes(tag), tag);
+  });
+
+  it('keeps noindex pages out of search and without a canonical address', () => {
+    const read = (file: string) => fs.readFileSync(path.resolve(file), 'utf-8');
+    const layout = read('src/layouts/BaseLayout.astro');
+    assert.ok(layout.includes("(noindex || siteIndexing !== 'on' || Astro.url.hostname !== 'sodops.uz')"));
+    assert.ok(layout.includes('{!noindex && <link rel="canonical"'));
+    assert.ok(layout.includes('{!noindex && <meta property="og:url"'));
+    assert.match(read('src/pages/404.astro'), /<BaseLayout[^>]* noindex>/);
+    assert.ok(read('src/pages/blog/index.astro').includes('noindex={!!selectedTag && filteredPosts.length === 0}'));
+  });
+
+  it('gives each main page its own title and description of a length search results can show', () => {
+    const { site, blog, projects, uses, now } = strings;
+    const pages = [site, blog, projects, uses, now];
+    assert.match(site.title, /sodiq.*sodops/i);
+    for (const { title, description } of pages) {
+      const full = title === site.title ? title : `${title} - ${site.name}`;
+      assert.ok(full.length <= 60, `${full}: ${full.length}`);
+      assert.ok(description.length >= 120 && description.length <= 155, `${description}: ${description.length}`);
+    }
+    assert.equal(new Set(pages.map((p) => p.title)).size, pages.length);
+    assert.equal(new Set(pages.map((p) => p.description)).size, pages.length);
   });
 });
 

@@ -112,7 +112,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   // Load text overrides once for each server-rendered public page.
   // Readers see the same content as search engines (not client-side-only copy).
-  const publicPage = /^(?:\/$|\/blog(?:\/.*)?$|\/projects\/?$|\/uses\/?$|\/now\/?)$/.test(normalizedPath);
+  const publicPage = /^(?:\/$|\/blog(?:\/.*)?$|\/projects(?:\/.*)?$|\/uses\/?$|\/now\/?)$/.test(normalizedPath);
   if (!isAdmin && context.request.method === 'GET' && publicPage) {
     context.locals.siteCopy = await loadSiteCopy(env?.DB);
   }

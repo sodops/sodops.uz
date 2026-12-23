@@ -30,7 +30,8 @@ export const GET: APIRoute = async ({ locals }) => {
 
   const { posts } = await getPublicPosts();
   const postUrls = posts.map((p) => ({
-    loc: `${baseUrl}/blog/${p.slug}`,
+    // The editor accepts any characters in a slug; encode it the way the canonical link does
+    loc: new URL(`/blog/${p.slug}`, baseUrl).href,
     lastmod: (p.updated_at || p.published_at || '').slice(0, 10),
   }));
 

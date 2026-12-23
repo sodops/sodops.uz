@@ -42,8 +42,9 @@ function formatDate(date: Date): string {
 ---
 
 <BaseLayout
-  title={selectedTag ? `${getSiteCopy(Astro.locals,'blog.title')} (#${selectedTag})` : getSiteCopy(Astro.locals,'blog.title')}
-  description={getSiteCopy(Astro.locals,'blog.description')}
+  title={selectedTag ? `Posts tagged ${selectedTag}` : strings.blog.title}
+  description={strings.blog.description}
+  noindex={!!selectedTag && filteredPosts.length === 0}
 >
   <div class="study">
     <header class="study-head">
@@ -76,7 +77,7 @@ function formatDate(date: Date): string {
         filteredPosts.length === 0 ? (
           <p class="row text-muted">
             {selectedTag ? `No posts found for #${selectedTag}. Try another tag, or` : strings.blog.noPostsYet}
-            {selectedTag && <a href="/blog" class="link">clear filter</a>}
+            {selectedTag && <>{' '}<a href="/blog" class="link">clear filter</a>.</>}
           </p>
         ) : (
           filteredPosts.map((post) => (

@@ -45,7 +45,7 @@ test.describe('Home page: workspaces and Overview', () => {
     const { github, telegram, linkedin } = strings.site;
     for (const href of [github, telegram, linkedin]) await expect(page.locator(`#contact a[href="${href}"]`)).toBeVisible();
     const jsonLd = await page.locator('script[type="application/ld+json"]').allTextContents();
-    expect(jsonLd.map((t) => JSON.parse(t)).find((d) => d['@type'] === 'Person').sameAs).toEqual([github, telegram, linkedin]);
+    expect(jsonLd.flatMap((t) => JSON.parse(t)['@graph']).find((d) => d['@type'] === 'Person').sameAs).toEqual([github, telegram, linkedin]);
     // the workspace starts right under the bar, with nothing of the one before it
     await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('#services')!.getBoundingClientRect().top - document.querySelector('.bar')!.getBoundingClientRect().bottom))).toBe(0);
     await verify();
@@ -65,7 +65,7 @@ test.describe('Home page: workspaces and Overview', () => {
       const path = projectPath(project);
       await expect(page.locator(`main a[href="${path}"]`).first()).toBeAttached();
       const html = await (await request.get(path)).text();
-      expect(html.match(/<title>([^<]*)/)![1].trim()).toBe(`${project.name} - sodops.uz`);
+      expect(html.match(/<title>([^<]*)/)![1].trim()).toBe(`${project.name}: ${project.kind} - sodops.uz`);
       expect(html).toContain('<h1');
       expect(html).not.toContain('<!--uptime-->');
     }

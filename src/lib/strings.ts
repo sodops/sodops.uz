@@ -1,13 +1,16 @@
 // Centralized UI strings for sodops.uz
 // Structured to easily allow adding Uzbek (uz) translations in the future.
+// `title` and `description` of a page are its <title> and meta description; the visible heading and lead are in site-content.ts.
 
 export const strings = {
   site: {
     name: 'sodops.uz',
     author: 'Sodiq',
-    title: 'Sodiq - DevOps Engineer & AI Student',
+    title: 'Sodiq (sodops): DevOps developer and AI student in Tashkent',
     description:
-      'DevOps-oriented developer and AI student based in Tashkent, Uzbekistan. Building fast, minimal infrastructure and systems.',
+      'DevOps developer and AI student in Tashkent, Uzbekistan. I run servers, set up monitoring, automate releases and build small Linux tools.',
+    ogImageAlt: 'I run servers and build Linux tools. Sodiq, DevOps developer in Tashkent, sodops.uz',
+    feedTitle: 'Writing by Sodiq (sodops.uz)',
     location: 'Tashkent, Uzbekistan',
     domain: 'sodops.uz',
     email: 'me@sodops.uz',
@@ -26,8 +29,8 @@ export const strings = {
     rss: 'RSS Feed',
   },
   blog: {
-    title: 'Writing',
-    description: 'Notes on DevOps, infrastructure, edge architecture, and AI.',
+    title: 'Writing on DevOps, infrastructure and AI',
+    description: 'Notes by Sodiq on DevOps, infrastructure, edge architecture and AI, such as deploying an Astro site on Cloudflare Workers with D1 and R2.',
     readingTime: 'min read',
     publishedOn: 'Published on',
     tags: 'Tags',
@@ -40,8 +43,8 @@ export const strings = {
     noPostsYet: 'No published posts yet. Check back soon!',
   },
   projects: {
-    title: 'Projects',
-    description: 'Websites, infrastructure services, and tools I maintain.',
+    title: 'Projects: monitoring, Linux tools and web apps',
+    description: 'Open source projects by Sodiq: server monitoring, Linux wallpaper tools, a NixOS setup, a Telegram bot and web apps, plus live uptime checks.',
     liveStatus: 'Live Status',
     uptime30d: '30-day uptime',
     latency: 'Latency',
@@ -58,12 +61,12 @@ export const strings = {
     repoArchived: 'Archived',
   },
   uses: {
-    title: 'Uses',
-    description: 'The tools and infrastructure behind my projects and experiments.',
+    title: 'Uses: Cloudflare, Astro, Docker and Linux',
+    description: 'The tools Sodiq works with: Cloudflare Workers and D1, GitHub Actions, Astro, TypeScript, Playwright, Docker, k3s, Prometheus, Grafana and Loki.',
   },
   now: {
-    title: 'Now',
-    description: 'What I am focused on right now.',
+    title: 'Now: work, study and location',
+    description: 'What Sodiq is doing now: working at Registan, a learning centre in Tashkent, studying artificial intelligence at TSUE and building his projects.',
     updated: 'Last updated',
   },
   footer: {

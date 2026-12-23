@@ -11,8 +11,11 @@ export interface OpenSourceProject {
   repo: string;
   /** Display name (the README title when it differs from the repo name) */
   name: string;
+  /** What it is, in the words people search for; part of the page title */
+  kind: string;
+  /** Shown on /projects; also the meta description of the project's page */
   description: string;
-  /** One line for the project's page and for search engines */
+  /** One line for the command palette */
   short: string;
   tags: string[];
   /** Public address of the running app */
@@ -25,22 +28,25 @@ export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
   {
     repo: 'AI-Home',
     name: 'AI HOME',
+    kind: 'self-hosted server monitoring',
     description:
-      'Self-hosted monitoring stack for a cloud server: Prometheus, Grafana, Loki, Alertmanager and exporters, plus a local Python anomaly monitor with rule-based recommendations.',
+      'Self-hosted cloud server monitoring: Prometheus, Grafana, Loki, Alertmanager, exporters and a local Python anomaly monitor with rule-based recommendations.',
     short: 'Server monitoring that learns what normal looks like, then flags what is not.',
     tags: ['Prometheus', 'Grafana', 'Loki', 'Docker Compose', 'Python'],
   },
   {
     repo: 'sodops.uz',
     name: 'sodops.uz',
+    kind: 'Astro site on Cloudflare Workers',
     description:
-      'This site: Astro on Cloudflare Workers with a D1 database, scheduled uptime checks, a small editor for posts and a pipeline that tests in a real browser before it deploys.',
+      'This site: Astro on Cloudflare Workers with D1, scheduled uptime checks, a small post editor and a pipeline that tests in a real browser before it deploys.',
     short: 'This site. It checks itself every five minutes and shows the result.',
     tags: ['Astro', 'TypeScript', 'Cloudflare Workers', 'D1', 'GitHub Actions'],
   },
   {
     repo: 'wallctl',
     name: 'wallctl',
+    kind: 'video wallpaper app for niri on Linux',
     description:
       'Live video wallpapers for the niri Wayland compositor: a GTK4 / libadwaita app with tray icon, battery-aware playback and a Steam Workshop browser.',
     short: 'Plays video as the desktop wallpaper on Linux. On battery it can hold one still frame.',
@@ -49,6 +55,7 @@ export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
   {
     repo: 'anki-formatter',
     name: 'AnkiFlow',
+    kind: 'spaced repetition flashcard app',
     description:
       'Flashcard learning platform built around the SM-2 spaced repetition algorithm, with Supabase authentication and cloud sync across devices.',
     short: 'Flashcards that wait longer each time you remember them.',
@@ -58,6 +65,7 @@ export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
   {
     repo: 'nix-flake-gnome',
     name: 'NixOS configuration',
+    kind: 'flake-based GNOME desktop',
     description:
       'Modular, reproducible NixOS setup managed with Nix Flakes and Home Manager: GNOME desktop, Zsh with Starship, ZRAM swap and automatic garbage collection.',
     short: 'My whole desktop written down as code, so it can be rebuilt.',
@@ -66,6 +74,7 @@ export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
   {
     repo: 'nm2vbot',
     name: 'Audio to Voice Bot',
+    kind: 'Telegram voice message bot',
     description:
       'Telegram bot that converts MP3, WAV and M4A files into voice messages with FFmpeg, trims files longer than 60 seconds and keeps user statistics in MongoDB.',
     short: 'A Telegram bot that turns an audio file into a voice message.',
@@ -74,6 +83,7 @@ export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
   {
     repo: 'wpe',
     name: 'WPE',
+    kind: 'Wallpaper Engine CLI manager for Linux',
     description:
       'Command-line manager for linux-wallpaperengine with favorites, history, presets, performance stats and systemd autostart.',
     short: 'Controls Wallpaper Engine on Linux from the command line.',
@@ -82,6 +92,7 @@ export const OPEN_SOURCE_PROJECTS: OpenSourceProject[] = [
   {
     repo: 'talim',
     name: 'EduSpace',
+    kind: 'online course platform prototype',
     description:
       'Online learning platform: course catalog, YouTube-based video lessons, quizzes and a PDF certificate for passing with 80% or more.',
     short: 'Video lessons, a quiz, and a certificate for passing with 80%.',

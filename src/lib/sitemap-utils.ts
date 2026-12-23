@@ -10,30 +10,28 @@ export interface SitemapEntry {
   priority?: string;
 }
 
+const escapeXml = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 export function generateSitemapXml(
   staticPages: SitemapEntry[],
   postUrls: SitemapEntry[]
 ): string {
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${staticPages
-  .map(
-    (page) => `  <url>
-    <loc>${page.loc}</loc>
-    ${page.priority ? `<priority>${page.priority}</priority>` : ''}
-  </url>`
-  )
-  .join('\n')}
-${postUrls
-  .map(
-    (post) => `  <url>
-    <loc>${post.loc}</loc>
-    ${post.lastmod ? `<lastmod>${post.lastmod}</lastmod>` : ''}
-    <priority>0.7</priority>
-  </url>`
-  )
-  .join('\n')}
-</urlset>`.trim();
+  const urls = [...staticPages, ...postUrls.map((post) => ({ ...post, priority: '0.7' }))].map((page) =>
+    [
+      '  <url>',
+      `    <loc>${escapeXml(page.loc)}</loc>`,
+      ...(page.lastmod ? [`    <lastmod>${page.lastmod}</lastmod>`] : []),
+      ...(page.priority ? [`    <priority>${page.priority}</priority>`] : []),
+      '  </url>',
+    ].join('\n')
+  );
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls,
+    '</urlset>',
+  ].join('\n');
 }
 
 export function generateRobotsTxt(siteIndexing: string, siteUrl: string): string {

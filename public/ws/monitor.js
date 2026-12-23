@@ -117,7 +117,7 @@
     const loop = () => { read(); show(); };
     new IntersectionObserver(([e]) => {
       clearInterval(timer); timer = 0;
-      if (e.isIntersecting) timer = setInterval(() => { if (!document.hidden) loop(); }, 900);
+      if (e.isIntersecting) timer = setInterval(() => { if (!document.hidden && (!SD.reduced.matches || load > 0)) loop(); }, 900); // reduced motion: only a load test moves it
     }).observe(canvas);
 
     const stress = $('[data-stress]');
