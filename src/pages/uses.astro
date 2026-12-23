@@ -4,7 +4,7 @@ import { strings } from '../lib/strings';
 import { getSiteCopy, type SiteCopyKey } from '../lib/site-content';
 
 export const prerender = false;
-Astro.cache.set({ maxAge: 3600, swr: 86400, tags: ['pages'] });
+Astro.cache.set({ maxAge: 60, swr: 300, tags: ['pages'] });
 
 // Keep this list grounded in the site's public code and infrastructure.
 const copy = (key: SiteCopyKey) => getSiteCopy(Astro.locals, key);
