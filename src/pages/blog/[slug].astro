@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Talk from '../../components/Talk.astro';
 import { getCollection, render } from 'astro:content';
 import { strings } from '../../lib/strings';
 import { findMovedPost } from '../../lib/revisions';
@@ -265,6 +266,8 @@ const schemaOrgPost = postJsonLd({
         Send feedback by email
       </a>
     </div>
+
+    {postId && <Talk slug={slug} />}
 
     <!-- Prev / Next Post Navigation -->
     {(prevPostLink || nextPostLink) && (

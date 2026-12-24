@@ -25,6 +25,11 @@
       "database_id": "35a11a8f-8072-470b-ad1d-8402beb7f339",
     },
   ],
+  // Per visitor address and minute, for reactions and comments under posts
+  "ratelimits": [
+    { "name": "REACT_LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
+    { "name": "COMMENT_LIMIT", "namespace_id": "1002", "simple": { "limit": 3, "period": 60 } },
+  ],
   // Uncomment once R2 is enabled in Cloudflare dashboard and bucket 'sodops-uploads' is created:
   // "r2_buckets": [
   //   {

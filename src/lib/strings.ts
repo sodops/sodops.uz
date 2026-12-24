@@ -42,6 +42,17 @@ export const strings = {
     backToBlog: 'Back to all posts',
     noPostsYet: 'No published posts yet. Check back soon!',
   },
+  talk: {
+    title: 'Comments',
+    react: 'Reactions',
+    empty: 'No comments yet.',
+    name: 'Name',
+    comment: 'Comment',
+    note: 'I read every comment before it appears here. No email needed.',
+    send: 'Send comment',
+    sent: 'Thank you. Your comment will appear here after I read it.',
+    offline: 'No answer from the server. Your text is still here, please try again.',
+  },
   projects: {
     title: 'Projects: monitoring, Linux tools and web apps',
     description: 'Open source projects by Sodiq: server monitoring, Linux wallpaper tools, a NixOS setup, a Telegram bot and web apps, plus live uptime checks.',

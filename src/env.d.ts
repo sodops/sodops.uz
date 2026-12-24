@@ -5,6 +5,8 @@ declare namespace Cloudflare {
   interface Env {
     DB?: import('@cloudflare/workers-types').D1Database;
     UPLOADS_BUCKET?: import('@cloudflare/workers-types').R2Bucket;
+    REACT_LIMIT?: import('@cloudflare/workers-types').RateLimit;
+    COMMENT_LIMIT?: import('@cloudflare/workers-types').RateLimit;
     SESSION?: import('@cloudflare/workers-types').KVNamespace;
     ADMIN_EMAIL?: string;
     ADMIN_EMAILS?: string;

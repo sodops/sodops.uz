@@ -23,6 +23,7 @@ const disallowed = [
   'vectorize',
   'workflows',
   'triggers',
+  'ratelimits',
 ];
 for (const key of disallowed) delete build[key];
 

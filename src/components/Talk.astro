@@ -1,0 +1,35 @@
+---
+import { MAX_COMMENT, MAX_NAME, REACTIONS } from '../lib/talk';
+import { strings } from '../lib/strings';
+
+const { slug } = Astro.props as { slug: string };
+const t = strings.talk;
+---
+
+<!-- Hidden until the script has the present reactions and comments: the page itself is cached. -->
+<section class="talk" data-talk={slug} data-sent={t.sent} data-offline={t.offline} aria-label={t.title} hidden>
+  <div class="talk-react" role="group" aria-label={t.react}>
+    {Object.entries(REACTIONS).map(([kind, [emoji, label]]) => (
+      <button type="button" class="btn" data-react={kind} aria-pressed="false" aria-label={label} title={label}>
+        <span aria-hidden="true">{emoji}</span><span data-count></span>
+      </button>
+    ))}
+  </div>
+  <h2>{t.title}</h2>
+  <ol class="talk-list"></ol>
+  <p class="note" data-empty>{t.empty}</p>
+  <form class="talk-form">
+    <label for="talk-name">{t.name}</label>
+    <input id="talk-name" name="name" required maxlength={MAX_NAME} autocomplete="nickname" />
+    <label for="talk-text">{t.comment}</label>
+    <textarea id="talk-text" name="text" required maxlength={MAX_COMMENT} rows="4"></textarea>
+    <input class="sr" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <p class="note">{t.note}</p>
+    <div><button type="submit" class="btn is-main">{t.send}</button></div>
+  </form>
+  <p class="talk-say" role="status"></p>
+</section>
+
+<script>
+  import '../lib/talk-client';
+</script>

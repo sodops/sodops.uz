@@ -2,9 +2,9 @@ import '../styles/global.css';
 import '../styles/admin.css';
 import { editor, revisionRow } from './editor';
 import { api, create, find, get, importBackup, items, load, onChange, open, unkept, type Item, type Kind } from './store';
-import { attempt, button, h, label, pageOf, PAGES, place, put, toast } from './ui';
+import { ask, attempt, button, h, label, pageOf, PAGES, place, put, toast, when } from './ui';
 
-const TABS = [['post', 'Postlar'], ['text', 'Matnlar'], ['project', 'Loyihalar'], ['history', 'Tarix'], ['backup', 'Zaxira']] as const;
+const TABS = [['post', 'Postlar'], ['text', 'Matnlar'], ['project', 'Loyihalar'], ['comments', 'Izohlar'], ['history', 'Tarix'], ['backup', 'Zaxira']] as const;
 const KIND_TABS = ['post', 'text', 'project'];
 const root = document.querySelector<HTMLElement>('.admin')!;
 const tiles = root.querySelector<HTMLElement>('.tiles')!;
@@ -157,7 +157,35 @@ function backupView() {
     h('div', {}, button('Fayl tanlash', () => picker.click()), picker), status);
 }
 
+/* ---------- comments: nothing is public before the owner says so ---------- */
+let waiting = 0;
+const tabName = (key: string, name: string) => (key === 'comments' && waiting ? `${name} (${waiting})` : name);
+async function loadComments(): Promise<any[]> {
+  const { comments } = await api('comments');
+  waiting = comments.filter((comment: any) => !comment.approved).length;
+  drawTabs();
+  return comments;
+}
+async function drawComments(box: HTMLElement) {
+  const comments = await loadComments();
+  const act = (method: string, id: number, body?: unknown) => attempt(async () => {
+    await api(`comments/${id}`, method, body);
+    await drawComments(box);
+  });
+  box.replaceChildren(comments.length
+    ? h('div', { class: 'hist-list' }, comments.map((comment: any) => h('div', { class: 'hist' },
+      h('div', { class: 'hist-top' }, h('b', {}, comment.name),
+        h('span', { class: 'note' }, `${comment.approved ? 'Saytda' : 'Kutmoqda'}. ${comment.title ?? 'O‘chirilgan post'}, ${when(comment.created_at)}`),
+        button(comment.approved ? 'Saytdan olish' : 'Saytga chiqarish', () => act('PUT', comment.id, { approved: !comment.approved }), 'link-btn'),
+        button('O‘chirish', async () => {
+          if (await ask('Izoh o‘chirilsinmi?', 'Uni qaytarib bo‘lmaydi. Faqat yashirish kerak bo‘lsa, saytdan oling.', 'O‘chirish', true)) await act('DELETE', comment.id);
+        }, 'link-btn is-crit')),
+      h('p', { class: 'said' }, comment.body))))
+    : h('div', { class: 'empty' }, h('h3', {}, 'Hali izoh yo‘q'), h('p', {}, 'Yangi izohlar avval shu yerga tushadi. Siz chiqarmaguningizcha saytda ko‘rinmaydi.')));
+}
+
 /* ---------- the three windows ---------- */
+const drawTabs = () => nav.replaceChildren(...TABS.map(([key, name]) => button(tabName(key, name), () => go(key), '', { 'aria-current': key === tab ? 'page' : null })));
 async function reload(id?: string) {
   await attempt(load);
   go(tab, id);
@@ -168,15 +196,16 @@ async function draw() {
   if (next !== tab) query = '';
   tab = next;
   viewRun++;
-  nav.replaceChildren(...TABS.map(([key, name]) => button(name, () => go(key), '', { 'aria-current': key === tab ? 'page' : null })));
+  drawTabs();
   viewButton.hidden = !KIND_TABS.includes(tab);
 
   if (!KIND_TABS.includes(tab)) {
     current = undefined;
     tiles.className = 'tiles is-whole';
     const box = h('div', { class: 'scroll' }, tab === 'backup' ? backupView() : h('p', { class: 'empty' }, 'Yuklanmoqda'));
-    tiles.replaceChildren(windowOf('', tab === 'backup' ? 'zaxira nusxa' : 'tarix', box));
+    tiles.replaceChildren(windowOf('', { backup: 'zaxira nusxa', comments: 'izohlar' }[tab] ?? 'tarix', box));
     if (tab === 'history' && !(await attempt(() => drawHistory(box)))) box.replaceChildren(h('p', { class: 'empty' }, 'Tarixni ochib bo‘lmadi.'));
+    if (tab === 'comments' && !(await attempt(() => drawComments(box)))) box.replaceChildren(h('p', { class: 'empty' }, 'Izohlarni ochib bo‘lmadi.'));
     return;
   }
 
@@ -225,5 +254,7 @@ phone.addEventListener('change', draw);
 // Drafts are kept in this browser, so leaving asks only during a save or when they could not be stored.
 window.addEventListener('beforeunload', (event) => { if (unkept.size || items.some((item) => item.state === 'saving')) event.preventDefault(); });
 
-if (await attempt(load)) draw();
-else tiles.replaceChildren(h('div', { class: 'win empty' }, h('h3', {}, 'Ma’lumotni yuklab bo‘lmadi'), button('Qayta urinish', () => location.reload())));
+if (await attempt(load)) {
+  draw();
+  attempt(loadComments);
+} else tiles.replaceChildren(h('div', { class: 'win empty' }, h('h3', {}, 'Ma’lumotni yuklab bo‘lmadi'), button('Qayta urinish', () => location.reload())));

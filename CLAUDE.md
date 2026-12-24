@@ -89,6 +89,7 @@ pnpm todos           # List all TODO(sodiq) placeholders across the codebase
    - Allowed emails are loaded from `ADMIN_EMAILS` (comma-separated, allowing primary email + GitHub OAuth).
    - `DEV_BYPASS_AUTH` is honored **only** when `import.meta.env.DEV === true` AND `host === 'localhost' | '127.0.0.1'`. Otherwise, fail closed.
    - The panel is `src/admin/`: `store.ts` (items, drafts in `localStorage`, saving; tested in `src/lib/admin-store.test.ts`), `editor.ts`, `main.ts` (windows, preview), `ui.ts`, styles in `src/styles/admin.css`. Its text is Uzbek. Text and project previews are the real public page in a sandboxed frame without scripts, filled through `data-edit-key` and `data-project-field`.
+   - Reactions and comments (`src/lib/talk.ts`, `/api/talk/[slug]`, `src/components/Talk.astro`) are the only public writes. A comment is public only after the owner approves it under Izohlar. Visitor addresses are used only as a rate limiter key and are never stored; keep it that way. The part under a post is loaded by script because the page is cached. Text is set with `textContent`, never as HTML.
 6. **R2 Uploads & Images**:
    - No R2 bucket is bound yet: upload answers 503 and the panel hides its image button until `UPLOADS_BUCKET` exists.
    - Allowed MIME types: `image/png`, `image/jpeg`, `image/webp`, `image/avif`, `image/gif`.

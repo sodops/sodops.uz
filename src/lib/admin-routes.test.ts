@@ -45,9 +45,9 @@ describe('every admin route', () => {
   const writes: Array<[string, string]> = [
     ['posts', 'POST'], ['posts/[id]', 'PUT'], ['posts/[id]', 'DELETE'], ['content', 'PUT'], ['content', 'DELETE'],
     ['projects', 'POST'], ['projects', 'PUT'], ['projects/[id]', 'PUT'], ['projects/[id]', 'DELETE'],
-    ['history/[id]', 'POST'], ['import', 'POST'], ['upload', 'POST'],
+    ['history/[id]', 'POST'], ['import', 'POST'], ['upload', 'POST'], ['comments/[id]', 'PUT'], ['comments/[id]', 'DELETE'],
   ];
-  const reads: Array<[string, string]> = [['posts', 'GET'], ['posts/[id]', 'GET'], ['content', 'GET'], ['projects', 'GET'], ['history', 'GET'], ['export', 'GET']];
+  const reads: Array<[string, string]> = [['posts', 'GET'], ['posts/[id]', 'GET'], ['content', 'GET'], ['projects', 'GET'], ['history', 'GET'], ['export', 'GET'], ['comments', 'GET']];
 
   it('refuses a visitor who is not signed in, or not allowed', async () => {
     for (const [route, method] of [...writes, ...reads]) {

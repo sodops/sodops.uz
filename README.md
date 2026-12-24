@@ -214,13 +214,14 @@ Open `https://sodops.uz/admin` and sign in with Cloudflare Access. The panel has
 - **Postlar**: Markdown articles, drafts and publishing.
 - **Matnlar**: the page texts listed in `src/lib/site-content.ts`. Plain text only. Clicking a text in the preview opens it.
 - **Loyihalar**: projects, their order and what the status monitor checks.
+- **Izohlar**: comments from readers. They appear on the site only after approval.
 - **Tarix**: earlier states of everything above, each with a restore button.
 - **Zaxira**: download everything as one JSON file, or load such a file.
 
 Unsaved text stays in the browser through a reload or an expired session. If the same item was changed in another window, saving stops and asks.
 
-Database changes are in `migrations/`. Apply `0004-revisions.sql` **before** deploying the code that uses it:
+Database changes are in `migrations/`. Apply a new file **before** deploying the code that uses it, for example:
 
 ```bash
-npx wrangler d1 execute sodops-db --remote --file migrations/0004-revisions.sql
+npx wrangler d1 execute sodops-db --remote --file migrations/0005-talk.sql
 ```

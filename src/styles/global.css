@@ -195,6 +195,25 @@ html.dark .hljs-meta {
 }
 
 .prose { overflow-wrap: anywhere; }
+.prose img { border-radius: 7px; }
+/* reactions and comments under a post */
+.talk { display: grid; gap: 1.25rem; }
+.talk[hidden] { display: none; }
+.talk h2 { font-size: 1.5rem; margin-top: 1rem; }
+.talk-react { display: flex; flex-wrap: wrap; gap: 8px; }
+.talk-react .btn { gap: 7px; padding: 0 14px; font-size: 1.1rem; }
+.talk-react [data-count] { font-size: .97rem; }
+.talk-react [data-count]:empty { display: none; }
+.talk-react [aria-pressed='true'] { background: var(--acc); color: var(--on-acc); }
+.talk-list { display: grid; gap: 1.25rem; }
+.talk-list:empty { display: none; }
+.talk-list time { margin-left: .75rem; font-size: .84rem; color: var(--dim); }
+.talk-list p { margin-top: .25rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.talk-form { display: grid; gap: .5rem; }
+.talk-form label { font-weight: 600; font-size: .95rem; }
+.talk-form :is(input:not(.sr), textarea) { width: 100%; min-height: 44px; margin-bottom: .5rem; padding: 10px 12px; border: 1px solid var(--dim); border-radius: 7px; background: var(--raise); color: var(--ink); font-size: 1rem; }
+.talk-form :is(input, textarea):focus { outline: 3px solid var(--acc); }
+.talk-say:empty { display: none; }
 /* code blocks sit on --surface in both themes: typography's default is near-white text */
 .prose { --tw-prose-pre-code: var(--ink); --tw-prose-invert-pre-code: var(--ink); }
 .prose :not(pre) > code { font-weight: 400; background: var(--raise); padding: 0.1em 0.35em; border-radius: 4px; }
