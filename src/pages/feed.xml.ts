@@ -8,7 +8,8 @@ export const prerender = false;
 import { env } from 'cloudflare:workers';
 
 export const GET: APIRoute = async (context) => {
-  const { posts } = await getPublicPosts();
+  const { posts, fromD1 } = await getPublicPosts();
+  context.locals.skipCache = !fromD1;
   const items = posts.map((post) => ({
     title: post.title,
     pubDate: new Date(post.published_at || post.created_at),

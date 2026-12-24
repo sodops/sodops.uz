@@ -114,10 +114,19 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Readers see the same content as search engines (not client-side-only copy).
   const publicPage = /^(?:\/$|\/blog(?:\/.*)?$|\/projects(?:\/.*)?$|\/uses\/?$|\/now\/?)$/.test(normalizedPath);
   if (!isAdmin && context.request.method === 'GET' && publicPage) {
-    context.locals.siteCopy = await loadSiteCopy(env?.DB);
+    try {
+      context.locals.siteCopy = await loadSiteCopy(env?.DB);
+    } catch (error) {
+      console.error('[Site copy] D1 query failed', error);
+      context.locals.skipCache = true;
+    }
   }
 
   const response = await next();
+
+  // The page shows fallback content because D1 failed: serve it once, but never keep it in the cache.
+  // After next(), because a page's own cache.set() would turn caching on again.
+  if (context.locals.skipCache) context.cache.set(false);
 
   // 2. Defense-in-depth HTTP security headers
   response.headers.set('X-Content-Type-Options', 'nosniff');
@@ -154,7 +163,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
     "'sha256-hG8Kp+fYqr9xLENy/bYaRcb9Z0JE7h55rIwwd8OVPMw='", // client:visible module
   ];
 
-  // The admin dashboard JavaScript is served from /admin.js; no inline exception is needed.
   const scriptSrcDirective = `script-src 'self' https://static.cloudflareinsights.com ${islandHashes.join(' ')}`;
 
   const cspDirectives = [

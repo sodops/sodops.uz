@@ -50,14 +50,14 @@ npx wrangler deploy   # Deploy worker and static assets to Cloudflare
 | `env.IMAGES` | Cloudflare Images | Image transformation binding |
 | `env.ASSETS` | Cloudflare Assets | Static client assets emitted to `dist/client` |
 | `triggers.crons` | Cron Triggers | Runs status monitor every 5 minutes (`*/5 * * * *`) |
-| `Access` | Cloudflare Access | Zero Trust authentication guarding `/admin/*` and `/api/admin/*` |
+| `Access` | Cloudflare Access | Zero Trust authentication guarding `/admin/*` |
 
 ---
 
 ## 4. Security Architecture
 
 1. **Defense-in-Depth Authentication**:
-   - Every admin route (`/admin`, `/api/admin/*`) cryptographically verifies the `Cf-Access-Jwt-Assertion` header.
+   - Every admin route (`/admin`, `/admin/api/*`) cryptographically verifies the `Cf-Access-Jwt-Assertion` header.
    - Validates RS256 signature against Cloudflare Access JWKS public keys, `aud` claim, `iss` claim (`https://sodops.cloudflareaccess.com`), expiration (`exp`), and allowed email addresses (`ADMIN_EMAILS`).
    - Production requests strictly fail closed (401/403) if headers, credentials, or environment variables are missing or forged.
 2. **Content Security Policy (CSP)**:
@@ -207,23 +207,20 @@ npx wrangler d1 execute sodops-db --remote --file=backups/backup-2026-10-20.sql
 
 ---
 
-## Visual content editor (administrators only)
+## Admin panel
 
-The visual editor makes ordinary portfolio copy editable without source-code changes:
+Open `https://sodops.uz/admin` and sign in with Cloudflare Access. The panel has a list, an editor and a live preview side by side:
 
-1. Authenticate at `https://sodops.uz/admin` using Cloudflare Access.
-2. Click **✎ Edit site visually**, or open `/?edit=1` while logged in.
-3. Use a pencil next to a heading, paragraph, navigation label or project card.
-4. Preview the wording, then **Save changes**, **Cancel** or **Restore default**.
-5. Use **Manage posts** for Markdown blog articles; inline editor fields are text-only.
+- **Postlar**: Markdown articles, drafts and publishing.
+- **Matnlar**: the page texts listed in `src/lib/site-content.ts`. Plain text only. Clicking a text in the preview opens it.
+- **Loyihalar**: projects, their order and what the status monitor checks.
+- **Tarix**: earlier states of everything above, each with a restore button.
+- **Zaxira**: download everything as one JSON file, or load such a file.
 
-Changes are saved in Cloudflare D1. Supported text fields are allowlisted in
-`src/lib/site-content.ts`; project names and descriptions are stored in `projects`.
-Only Cloudflare Access-authenticated administrators can call the APIs.
-Mutating requests require the same origin; user-provided text is always rendered
-as text, never interpreted as HTML. A history record is kept for each change.
-The D1 tables are automatically created on first authorized edit; SQL is also in
-`migrations/0001-site-content.sql` for explicit migrations.
+Unsaved text stays in the browser through a reload or an expired session. If the same item was changed in another window, saving stops and asks.
 
-The editor does **not** let people modify HTML, JavaScript, CSS, status probe
-configuration, live monitoring measurements or deployment secrets.
+Database changes are in `migrations/`. Apply `0004-revisions.sql` **before** deploying the code that uses it:
+
+```bash
+npx wrangler d1 execute sodops-db --remote --file migrations/0004-revisions.sql
+```

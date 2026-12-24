@@ -2,13 +2,8 @@
 -- Strictly seeds ONLY user-owned projects: sodops.uz and True Survival landing / future game server
 -- Real status measurement only: history starts completely empty.
 
--- 1. Clean up any existing projects, raw checks, and aggregates
-DELETE FROM uptime_checks;
-DELETE FROM uptime_daily_aggregates;
-DELETE FROM projects;
-
--- 2. Insert verified owned projects
-INSERT INTO projects (
+-- Adds missing projects only: existing ones, their edits and their uptime history stay.
+INSERT OR IGNORE INTO projects (
   id,
   name,
   description,

@@ -18,7 +18,7 @@ INSERT OR IGNORE INTO tags (id, name, slug) VALUES ('tag_philosophy', 'philosoph
 
 -- Posts & Post-Tag Relationships
 
-INSERT OR REPLACE INTO posts (id, slug, title, content, content_html, excerpt, cover_image, published, published_at, reading_time_minutes) VALUES ('post_astro_cloudflare_d1_r2', 'astro-cloudflare-d1-r2', 'Deploying Astro on Cloudflare Workers with D1 and R2', 'Modern web architecture often forces a false choice: static sites that require full CI/CD rebuilds to publish a single typo fix, or heavy monolithic containers running on costly always-on servers.
+INSERT OR IGNORE INTO posts (id, slug, title, content, content_html, excerpt, cover_image, published, published_at, reading_time_minutes) VALUES ('post_astro_cloudflare_d1_r2', 'astro-cloudflare-d1-r2', 'Deploying Astro on Cloudflare Workers with D1 and R2', 'Modern web architecture often forces a false choice: static sites that require full CI/CD rebuilds to publish a single typo fix, or heavy monolithic containers running on costly always-on servers.
 
 By pairing **Astro** with **Cloudflare Workers**, **D1** (distributed edge SQLite), and **R2** (S3-compatible object storage), we can achieve the best of both worlds: instant publishing from a web UI, ultra-fast TTFB globally, and zero server maintenance within the free tier.
 
@@ -47,19 +47,15 @@ Furthermore, Astro''s hybrid rendering allows static assets to be served directl
 
 ## Configuring Cloudflare D1 with TypeScript
 
-Cloudflare D1 runs SQLite directly at the edge. To type your D1 bindings in Astro, augment the `App.Locals` interface:
+Cloudflare D1 runs SQLite directly at the edge. To type your bindings, extend `Cloudflare.Env`:
 
 ```typescript
 // src/env.d.ts
-declare namespace App {
-  interface Locals {
-    runtime: {
-      env: {
-        DB: D1Database;
-        UPLOADS_BUCKET: R2Bucket;
-        SITE_URL: string;
-      };
-    };
+declare namespace Cloudflare {
+  interface Env {
+    DB: D1Database;
+    UPLOADS_BUCKET: R2Bucket;
+    SITE_URL: string;
   }
 }
 ```
@@ -75,7 +71,7 @@ const { results } = await env.DB.prepare(
 
 ## Handling Image Uploads to R2
 
-When uploading images through a private admin panel, we can stream the `FormData` file buffer directly to R2 without storing anything on disk:
+When uploading images through a private admin panel, we can send the `FormData` file to R2 without storing anything on disk. This short version leaves out the login check, the size limit and the check of the file''s first bytes, which a real upload needs:
 
 ```typescript
 import { env } from ''cloudflare:workers'';
@@ -95,8 +91,8 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response(''Invalid file type'', { status: 415 });
   }
 
-  const key = `posts/${Date.now()}-${file.name}`;
-  await UPLOADS_BUCKET.put(key, file.stream(), {
+  const key = `posts/${crypto.randomUUID()}`;
+  await UPLOADS_BUCKET.put(key, file, {
     httpMetadata: { contentType: file.type },
   });
 
@@ -108,14 +104,15 @@ export const POST: APIRoute = async ({ request }) => {
 
 ## Tag-Based Cache Invalidation
 
-Instead of having to wait for a 5-minute CDN cache TTL, Astro 7 introduces route-level cache tagging. When a post is updated in the admin panel, the API simply invalidates the `blog` tag:
+Instead of having to wait for a 5-minute CDN cache TTL, Astro 7 introduces route-level cache tagging. When a post is updated in the admin panel, the API purges the `blog` tag:
 
 ```typescript
 // Inside post update API handler
-await Astro.cache.invalidate({ tags: [''blog''] });
+import { cache } from ''cloudflare:workers'';
+await cache.purge({ tags: [''blog''] });
 ```
 
-This purges Cloudflare CDN''s edge cache across every data center globally in milliseconds, giving readers instantaneous access to the new content.', '<p>Modern web architecture often forces a false choice: static sites that require full CI/CD rebuilds to publish a single typo fix, or heavy monolithic containers running on costly always-on servers.</p>
+Readers get the new text on their next visit, without waiting for the cache to expire.', '<p>Modern web architecture often forces a false choice: static sites that require full CI/CD rebuilds to publish a single typo fix, or heavy monolithic containers running on costly always-on servers.</p>
 <p>By pairing <strong>Astro</strong> with <strong>Cloudflare Workers</strong>, <strong>D1</strong> (distributed edge SQLite), and <strong>R2</strong> (S3-compatible object storage), we can achieve the best of both worlds: instant publishing from a web UI, ultra-fast TTFB globally, and zero server maintenance within the free tier.</p>
 <h2 id="why-astro-on-cloudflare">Why Astro on Cloudflare?</h2>
 <p>Astro''s <code>@astrojs/cloudflare</code> adapter compiles pages into native Cloudflare Worker entrypoints. Unlike Node.js containers that may take seconds to spin up, Workers execute on V8 isolates with virtually zero cold-start overhead (&#x3C; 5ms).</p>
@@ -136,17 +133,13 @@ This purges Cloudflare CDN''s edge cache across every data center globally in mi
 +-----------------------------------------------------------+
 </code></pre>
 <h2 id="configuring-cloudflare-d1-with-typescript">Configuring Cloudflare D1 with TypeScript</h2>
-<p>Cloudflare D1 runs SQLite directly at the edge. To type your D1 bindings in Astro, augment the <code>App.Locals</code> interface:</p>
+<p>Cloudflare D1 runs SQLite directly at the edge. To type your bindings, extend <code>Cloudflare.Env</code>:</p>
 <pre><code class="language-typescript"><span class="hljs-comment">// src/env.d.ts</span>
-<span class="hljs-keyword">declare</span> <span class="hljs-keyword">namespace</span> <span class="hljs-title">App</span> {
-  <span class="hljs-keyword">interface</span> <span class="hljs-title">Locals</span> {
-    <span class="hljs-attr">runtime</span>: {
-      <span class="hljs-attr">env</span>: {
-        <span class="hljs-attr">DB</span>: D1Database;
-        <span class="hljs-attr">UPLOADS_BUCKET</span>: R2Bucket;
-        <span class="hljs-attr">SITE_URL</span>: <span class="hljs-built_in">string</span>;
-      };
-    };
+<span class="hljs-keyword">declare</span> <span class="hljs-keyword">namespace</span> <span class="hljs-title">Cloudflare</span> {
+  <span class="hljs-keyword">interface</span> <span class="hljs-title">Env</span> {
+    <span class="hljs-attr">DB</span>: D1Database;
+    <span class="hljs-attr">UPLOADS_BUCKET</span>: R2Bucket;
+    <span class="hljs-attr">SITE_URL</span>: <span class="hljs-built_in">string</span>;
   }
 }
 </code></pre>
@@ -157,7 +150,7 @@ This purges Cloudflare CDN''s edge cache across every data center globally in mi
 ).<span class="hljs-title">all</span>();
 </code></pre>
 <h2 id="handling-image-uploads-to-r2">Handling Image Uploads to R2</h2>
-<p>When uploading images through a private admin panel, we can stream the <code>FormData</code> file buffer directly to R2 without storing anything on disk:</p>
+<p>When uploading images through a private admin panel, we can send the <code>FormData</code> file to R2 without storing anything on disk. This short version leaves out the login check, the size limit and the check of the file''s first bytes, which a real upload needs:</p>
 <pre><code class="language-typescript"><span class="hljs-keyword">import</span> { env } <span class="hljs-keyword">from</span> <span class="hljs-string">''cloudflare:workers''</span>;
 
 <span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-attr">POST</span>: <span class="hljs-title">APIRoute</span> = <span class="hljs-title">async</span> ({ request }) => {
@@ -175,8 +168,8 @@ This purges Cloudflare CDN''s edge cache across every data center globally in mi
     <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title">Response</span>(<span class="hljs-string">''Invalid file type''</span>, { <span class="hljs-attr">status</span>: <span class="hljs-number">415</span> });
   }
 
-  <span class="hljs-keyword">const</span> key = <span class="hljs-string">`posts/<span class="hljs-subst">${<span class="hljs-built_in">Date</span>.now()}</span>-<span class="hljs-subst">${file.name}</span>`</span>;
-  <span class="hljs-keyword">await</span> <span class="hljs-variable">UPLOADS_BUCKET</span>.<span class="hljs-title">put</span>(key, file.<span class="hljs-title">stream</span>(), {
+  <span class="hljs-keyword">const</span> key = <span class="hljs-string">`posts/<span class="hljs-subst">${crypto.randomUUID()}</span>`</span>;
+  <span class="hljs-keyword">await</span> <span class="hljs-variable">UPLOADS_BUCKET</span>.<span class="hljs-title">put</span>(key, file, {
     <span class="hljs-attr">httpMetadata</span>: { <span class="hljs-attr">contentType</span>: file.<span class="hljs-property">type</span> },
   });
 
@@ -186,17 +179,18 @@ This purges Cloudflare CDN''s edge cache across every data center globally in mi
 };
 </code></pre>
 <h2 id="tag-based-cache-invalidation">Tag-Based Cache Invalidation</h2>
-<p>Instead of having to wait for a 5-minute CDN cache TTL, Astro 7 introduces route-level cache tagging. When a post is updated in the admin panel, the API simply invalidates the <code>blog</code> tag:</p>
+<p>Instead of having to wait for a 5-minute CDN cache TTL, Astro 7 introduces route-level cache tagging. When a post is updated in the admin panel, the API purges the <code>blog</code> tag:</p>
 <pre><code class="language-typescript"><span class="hljs-comment">// Inside post update API handler</span>
-<span class="hljs-keyword">await</span> <span class="hljs-title">Astro</span>.<span class="hljs-property">cache</span>.<span class="hljs-title">invalidate</span>({ <span class="hljs-attr">tags</span>: [<span class="hljs-string">''blog''</span>] });
+<span class="hljs-keyword">import</span> { cache } <span class="hljs-keyword">from</span> <span class="hljs-string">''cloudflare:workers''</span>;
+<span class="hljs-keyword">await</span> cache.<span class="hljs-title">purge</span>({ <span class="hljs-attr">tags</span>: [<span class="hljs-string">''blog''</span>] });
 </code></pre>
-<p>This purges Cloudflare CDN''s edge cache across every data center globally in milliseconds, giving readers instantaneous access to the new content.</p>', 'Architecting a fast, serverless publishing site with edge SQLite, asset object storage, and zero cold-start rendering.', '', 1, '2026-10-02T14:30:00Z', 6);
+<p>Readers get the new text on their next visit, without waiting for the cache to expire.</p>', 'How to run an Astro site on Cloudflare Workers: posts in a D1 database, image uploads to R2 and a cache that is cleared when a post changes.', '', 1, '2026-10-02T14:30:00Z', 6);
 INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES ('post_astro_cloudflare_d1_r2', 'tag_astro');
 INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES ('post_astro_cloudflare_d1_r2', 'tag_cloudflare');
 INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES ('post_astro_cloudflare_d1_r2', 'tag_d1');
 INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES ('post_astro_cloudflare_d1_r2', 'tag_r2');
 INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES ('post_astro_cloudflare_d1_r2', 'tag_devops');
-INSERT OR REPLACE INTO posts (id, slug, title, content, content_html, excerpt, cover_image, published, published_at, reading_time_minutes) VALUES ('post_minimal_observability_k3s', 'minimal-observability-k3s', 'Minimal Observability: Monitoring k3s with Prometheus & Grafana', 'Running Kubernetes in edge environments or homelab setups (such as single-board computers or low-spec VPS instances) often runs into a common issue: the standard `kube-prometheus-stack` can consume more memory than the actual workloads running on the cluster.
+INSERT OR IGNORE INTO posts (id, slug, title, content, content_html, excerpt, cover_image, published, published_at, reading_time_minutes) VALUES ('post_minimal_observability_k3s', 'minimal-observability-k3s', 'Minimal Observability: Monitoring k3s with Prometheus & Grafana', 'Running Kubernetes in edge environments or homelab setups (such as single-board computers or low-spec VPS instances) often runs into a common issue: the standard `kube-prometheus-stack` can consume more memory than the actual workloads running on the cluster.
 
 In this post, I want to outline a minimal, resource-conscious observability stack for **k3s** that gives you actionable metrics and dashboards while consuming less than 350MB of RAM total.
 
@@ -356,7 +350,7 @@ INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES ('post_minimal_observab
 INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES ('post_minimal_observability_k3s', 'tag_prometheus');
 INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES ('post_minimal_observability_k3s', 'tag_grafana');
 INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES ('post_minimal_observability_k3s', 'tag_devops');
-INSERT OR REPLACE INTO posts (id, slug, title, content, content_html, excerpt, cover_image, published, published_at, reading_time_minutes) VALUES ('post_why_text_first_websites', 'why-text-first-websites', 'Why I Prefer Text-First Personal Websites', 'Most personal developer websites today look like landing pages for venture-backed SaaS startups: giant 3D canvas hero banners, full-viewport stock graphics, scroll-jacking animations, and dozens of third-party trackers.
+INSERT OR IGNORE INTO posts (id, slug, title, content, content_html, excerpt, cover_image, published, published_at, reading_time_minutes) VALUES ('post_why_text_first_websites', 'why-text-first-websites', 'Why I Prefer Text-First Personal Websites', 'Most personal developer websites today look like landing pages for venture-backed SaaS startups: giant 3D canvas hero banners, full-viewport stock graphics, scroll-jacking animations, and dozens of third-party trackers.
 
 When you strip all of that away, you realize something fundamental: **the web is a hyperlinked document medium**. When someone visits a developer''s site, they usually want one of three things:
 

@@ -80,13 +80,17 @@ pnpm todos           # List all TODO(sodiq) placeholders across the codebase
    - While `SITE_INDEXING` is `"off"`: `X-Robots-Tag: noindex, nofollow` is sent on all hosts, `robots.txt` serves `Disallow: /`, `<meta name="robots" content="noindex, nofollow">` is rendered, and `sitemap.xml` returns 404 + noindex.
    - Never write invented facts about Sodiq. Any unstated facts must use `TODO(sodiq)` placeholders, listed via `pnpm todos`.
 5. **Admin Security & Authentication**:
-   - `/admin/*` and `/api/admin/*` are protected by Cloudflare Access under team domain `sodops.cloudflareaccess.com` (team name `sodops`).
-   - The Access application destination path is `admin*`, which does **not** cover `/api/admin/*`. That is why the admin dashboard (`public/admin.js`) calls the `/admin/api/*` aliases in `src/pages/admin/api/` (re-exports of `src/pages/api/admin/*`), so Access injects `Cf-Access-Jwt-Assertion`. Do not delete these aliases. `/api/admin/*` still works through the `CF_Authorization` cookie fallback in `extractAccessJwt`.
+   - `/admin/*` is protected by Cloudflare Access under team domain `sodops.cloudflareaccess.com` (team name `sodops`). The Access application covers `admin*`, so every admin endpoint lives under `/admin/api/*` (`src/pages/admin/api/`). `/api/admin/*` no longer has routes; the middleware still answers it with 401.
+   - Endpoints are written with `adminRoute()` (`src/lib/admin-api.ts`): session, same `Origin` on writes, JSON only, size limit, errors as `{ error }`, cache purge with its real result in `purged`. Throw `AdminError(status, message)` for anything the owner should read, in Uzbek.
+   - 412 means the item was changed elsewhere since the editor loaded it (posts: `expected_updated_at`, texts: `expected`). 409 means the address is taken.
+   - Every change first stores the earlier state in `revisions` (`src/lib/revisions.ts`) in the same D1 batch. Restoring is itself recorded.
    - Must be accessed via custom domain (`preview.sodops.uz`, later adding apex `sodops.uz`); does not work on ephemeral `*.workers.dev`.
    - API endpoints verify `Cf-Access-Jwt-Assertion` cryptographic RS256 signature against Access JWKS certs, `aud` claim, `iss` claim (`https://sodops.cloudflareaccess.com`), future `exp`, and email matching.
    - Allowed emails are loaded from `ADMIN_EMAILS` (comma-separated, allowing primary email + GitHub OAuth).
    - `DEV_BYPASS_AUTH` is honored **only** when `import.meta.env.DEV === true` AND `host === 'localhost' | '127.0.0.1'`. Otherwise, fail closed.
+   - The panel is `src/admin/`: `store.ts` (items, drafts in `localStorage`, saving; tested in `src/lib/admin-store.test.ts`), `editor.ts`, `main.ts` (windows, preview), `ui.ts`, styles in `src/styles/admin.css`. Its text is Uzbek. Text and project previews are the real public page in a sandboxed frame without scripts, filled through `data-edit-key` and `data-project-field`.
 6. **R2 Uploads & Images**:
+   - No R2 bucket is bound yet: upload answers 503 and the panel hides its image button until `UPLOADS_BUCKET` exists.
    - Allowed MIME types: `image/png`, `image/jpeg`, `image/webp`, `image/avif`, `image/gif`.
    - **`image/svg+xml` is strictly forbidden** to prevent stored XSS.
    - Max file size: 5MB. Magic bytes validated.

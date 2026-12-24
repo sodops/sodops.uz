@@ -77,18 +77,23 @@ CREATE TABLE IF NOT EXISTS uptime_daily_aggregates (
 );
 CREATE INDEX IF NOT EXISTS idx_aggregates_project_date ON uptime_daily_aggregates(project_id, date DESC);
 
--- Editable site content (visual CMS; no markdown or HTML in saved copy)
+-- Editable page texts (plain text, no Markdown or HTML)
 CREATE TABLE IF NOT EXISTS site_content (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_by TEXT NOT NULL DEFAULT ''
 );
-CREATE TABLE IF NOT EXISTS site_content_history (
+
+-- State of a post, project or text before each change (undo and history)
+CREATE TABLE IF NOT EXISTS revisions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  key TEXT NOT NULL,
-  old_value TEXT,
-  new_value TEXT,
-  updated_by TEXT NOT NULL,
-  changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  kind TEXT NOT NULL CHECK (kind IN ('post', 'project', 'text')),
+  item_id TEXT NOT NULL,
+  action TEXT NOT NULL CHECK (action IN ('update', 'delete', 'restore', 'import')),
+  snapshot TEXT NOT NULL CHECK (json_valid(snapshot)),
+  actor TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
+CREATE INDEX IF NOT EXISTS idx_revisions_item ON revisions(kind, item_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_revisions_slug ON revisions(json_extract(snapshot, '$.slug')) WHERE kind = 'post';

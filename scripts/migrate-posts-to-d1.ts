@@ -115,9 +115,9 @@ async function generateMigrationSql(): Promise<string> {
     const readingTime = frontmatter.reading_time_minutes || 1;
     const coverImage = frontmatter.cover_image || '';
 
-    // Insert or replace post with pre-rendered content_html
+    // A post that is already there keeps its edits
     statements.push(
-      `INSERT OR REPLACE INTO posts (id, slug, title, content, content_html, excerpt, cover_image, published, published_at, reading_time_minutes) ` +
+      `INSERT OR IGNORE INTO posts (id, slug, title, content, content_html, excerpt, cover_image, published, published_at, reading_time_minutes) ` +
         `VALUES ('${escapeSql(postId)}', '${escapeSql(frontmatter.slug)}', '${escapeSql(frontmatter.title)}', '${escapeSql(content)}', '${escapeSql(contentHtml)}', '${escapeSql(frontmatter.excerpt)}', '${escapeSql(coverImage)}', ${published}, '${escapeSql(publishedAt)}', ${readingTime});`
     );
 

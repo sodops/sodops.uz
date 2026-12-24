@@ -28,7 +28,8 @@ export const GET: APIRoute = async ({ locals }) => {
 
   const baseUrl = (env?.SITE_URL || 'https://sodops.uz').replace(/\/$/, '');
 
-  const { posts } = await getPublicPosts();
+  const { posts, fromD1 } = await getPublicPosts();
+  locals.skipCache = !fromD1;
   const postUrls = posts.map((p) => ({
     // The editor accepts any characters in a slug; encode it the way the canonical link does
     loc: new URL(`/blog/${p.slug}`, baseUrl).href,

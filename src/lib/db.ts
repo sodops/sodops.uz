@@ -1,5 +1,6 @@
 import { calculateReadingTimeMinutes } from './markdown-utils';
 import { classifyMonitoringStatus } from './monitoring-state';
+import { snapshot, type RevisionAction } from './revisions';
 
 type D1Database = import('@cloudflare/workers-types').D1Database;
 
@@ -158,19 +159,10 @@ export async function getPostBySlug(
   };
 }
 
-/**
- * Retrieves a single post by id.
- */
-export async function getPostById(
-  db: D1Database | undefined,
-  id: string
-): Promise<PostWithTags | null> {
-  if (!db) return null;
-
-  const query = `
-    SELECT 
-      p.id, p.slug, p.title, p.content, p.content_html, p.excerpt, 
-      p.cover_image, p.published, p.published_at, p.created_at, p.updated_at, 
+const POST_BY_ID_SQL = `
+    SELECT
+      p.id, p.slug, p.title, p.content, p.content_html, p.excerpt,
+      p.cover_image, p.published, p.published_at, p.created_at, p.updated_at,
       p.reading_time_minutes,
       GROUP_CONCAT(t.name) as tags_str
     FROM posts p
@@ -181,13 +173,16 @@ export async function getPostById(
     LIMIT 1;
   `;
 
-  const row: any = await db.prepare(query).bind(id).first();
-  if (!row) return null;
-
-  return {
-    ...row,
-    tags: row.tags_str ? row.tags_str.split(',') : [],
-  };
+/**
+ * Retrieves a single post by id.
+ */
+export async function getPostById(
+  db: D1Database | undefined,
+  id: string
+): Promise<PostWithTags | null> {
+  if (!db) return null;
+  const row: any = await db.prepare(POST_BY_ID_SQL).bind(id).first();
+  return row ? { ...row, tags: row.tags_str ? row.tags_str.split(',') : [] } : null;
 }
 
 export interface PostInput {
@@ -195,138 +190,137 @@ export interface PostInput {
   title: string;
   slug: string;
   content: string;
-  content_html?: string;
   excerpt?: string;
   cover_image?: string;
   published?: boolean | number;
   published_at?: string;
+  created_at?: string;
   tags?: string[];
 }
 
-type D1PreparedStatement = ReturnType<D1Database['prepare']>;
+/** Turns editor input into column values. HTML is rendered here, once, so a page view costs almost no CPU. */
+async function toRow(data: PostInput, now: string) {
+  // Loaded on demand: the Markdown pipeline is needed for admin writes only.
+  const { renderAndSanitizeMarkdown } = await import('./markdown');
+  return {
+    slug: data.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-'),
+    title: data.title.trim(),
+    content: data.content,
+    html: await renderAndSanitizeMarkdown(data.content),
+    excerpt: data.excerpt || data.content.slice(0, 160).replace(/[#*_`]/g, '').trim(),
+    cover: data.cover_image || '',
+    published: data.published ? 1 : 0,
+    publishedAt: data.published_at || (data.published ? now : ''),
+    minutes: calculateReadingTimeMinutes(data.content),
+  };
+}
 
-/**
- * Saves (creates or updates) a post in D1.
- * Pre-renders content_html at save time so request time uses < 1ms CPU.
- */
-async function preparePostStatements(
-  db: D1Database,
-  data: PostInput
-): Promise<{ id: string; statements: D1PreparedStatement[] }> {
-  const slug = data.slug
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-]/g, '-');
-  const title = data.title.trim();
-  const content = data.content;
-  const excerpt =
-    data.excerpt ||
-    content
-      .slice(0, 160)
-      .replace(/[#*_`]/g, '')
-      .trim();
-  const coverImage = data.cover_image || '';
-  const published = data.published ? 1 : 0;
+/** Replaces the tags, but only if this batch really wrote the post (its updated_at is `now`). */
+function tagStatements(db: D1Database, id: string, tags: string[], now: string): D1PreparedStatement[] {
+  const written = 'EXISTS (SELECT 1 FROM posts WHERE id = ? AND updated_at = ?)';
+  const statements = [db.prepare(`DELETE FROM post_tags WHERE post_id = ? AND ${written}`).bind(id, id, now)];
+  // Tags are read back as one comma-separated string, so a comma always separates two tags.
+  for (const name of tags.flatMap((tag) => tag.split(',')).map((tag) => tag.trim()).filter(Boolean)) {
+    const slug = name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '-');
+    statements.push(
+      db.prepare('INSERT OR IGNORE INTO tags (id, name, slug) VALUES (?, ?, ?)').bind(`tag_${slug.replace(/-/g, '_')}`, name, slug),
+      // An existing tag with this name may have a different id, so look the id up.
+      db.prepare(`INSERT OR IGNORE INTO post_tags (post_id, tag_id)
+          SELECT ?, id FROM tags WHERE (name = ? OR slug = ?) AND ${written} ORDER BY name = ? DESC LIMIT 1`)
+        .bind(id, name, slug, id, now, name)
+    );
+  }
+  return statements;
+}
+
+/** Never earlier than the version it replaces, so two versions cannot share a timestamp. */
+const nextVersion = (previous?: string) => {
   const now = new Date().toISOString();
-  const publishedAt = data.published_at || (published ? now : '');
-  const readingTime = calculateReadingTimeMinutes(content);
+  return previous && now <= previous ? new Date(Date.parse(previous) + 1).toISOString() : now;
+};
+const fromBatch = (result: D1Result<any>): PostWithTags | null => {
+  const row = result.results?.[0];
+  return row ? { ...row, tags: row.tags_str ? row.tags_str.split(',') : [] } : null;
+};
 
-  // Pre-render content_html: if already pre-rendered (e.g. import), sanitize directly without full re-compilation.
-  // Dynamic lazy import isolates the heavy unified/highlight.js pipeline to admin writes only.
-  const { renderAndSanitizeMarkdown, sanitizeHtml } = await import('./markdown');
-  const contentHtml = data.content_html
-    ? await sanitizeHtml(data.content_html)
-    : await renderAndSanitizeMarkdown(content);
-
-  let id = data.id;
-  if (!id) {
-    id = `post_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-  }
-
-  // D1 batch is transactional: post and tag changes commit together.
-  const statements = [
-    db.prepare(`INSERT INTO posts (id, slug, title, content, content_html, excerpt, cover_image, published, published_at, updated_at, reading_time_minutes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET
-         slug = excluded.slug,
-         title = excluded.title,
-         content = excluded.content,
-         content_html = excluded.content_html,
-         excerpt = excluded.excerpt,
-         cover_image = excluded.cover_image,
-         published = excluded.published,
-         published_at = CASE WHEN excluded.published = 1 AND COALESCE(posts.published_at, '') = '' THEN excluded.published_at ELSE posts.published_at END,
-         updated_at = excluded.updated_at,
-         reading_time_minutes = excluded.reading_time_minutes;`)
-      .bind(
-      id,
-      slug,
-      title,
-      content,
-      contentHtml,
-      excerpt,
-      coverImage,
-      published,
-      publishedAt,
-      now,
-      readingTime
-    ),
-  ];
-
-  if (data.tags) {
-    statements.push(db.prepare('DELETE FROM post_tags WHERE post_id = ?').bind(id));
-    for (const rawTag of data.tags) {
-      const tagName = rawTag.trim();
-      if (!tagName) continue;
-      const tagSlug = tagName.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '-');
-      const tagId = `tag_${tagSlug.replace(/-/g, '_')}`;
-      statements.push(
-        db.prepare('INSERT OR IGNORE INTO tags (id, name, slug) VALUES (?, ?, ?)').bind(tagId, tagName, tagSlug),
-        // An existing tag with this name may have a different id, so look the id up.
-        db
-          .prepare(
-            'INSERT OR IGNORE INTO post_tags (post_id, tag_id) SELECT ?, id FROM tags WHERE name = ? OR slug = ? ORDER BY name = ? DESC LIMIT 1'
-          )
-          .bind(id, tagName, tagSlug, tagName)
-      );
-    }
-  }
-  return { id, statements };
-}
-
-export async function savePost(db: D1Database, data: PostInput): Promise<PostWithTags> {
-  const { id, statements } = await preparePostStatements(db, data);
-  await db.batch(statements);
-
-  const saved = await getPostById(db, id);
-  if (!saved) throw new Error('Failed to retrieve post after save');
-  return saved;
+/** Creates a post. With `id` and `created_at` it brings a deleted post back as it was. */
+export async function createPost(db: D1Database, data: PostInput): Promise<PostWithTags> {
+  const now = nextVersion();
+  const id = data.id || `post_${crypto.randomUUID()}`;
+  const row = await toRow(data, now);
+  const results = await db.batch<any>([
+    db.prepare(`INSERT INTO posts (id, slug, title, content, content_html, excerpt, cover_image, published, published_at, created_at, updated_at, reading_time_minutes)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(id, row.slug, row.title, row.content, row.html, row.excerpt, row.cover, row.published, row.publishedAt, data.created_at || now, now, row.minutes),
+    ...tagStatements(db, id, data.tags ?? [], now),
+    db.prepare(POST_BY_ID_SQL).bind(id),
+  ]);
+  return fromBatch(results.at(-1)!)!;
 }
 
 /**
- * Prepare, sanitize and persist an entire backup as a single atomic D1 batch.
- * If any SQL statement fails, D1 rolls back the complete batch.
+ * Updates a post only if it is still the version the editor loaded (`version` is its updated_at).
+ * Returns null when it is not: somebody saved or deleted it meanwhile, and nothing was written.
  */
-export async function importPosts(db: D1Database, posts: PostInput[]): Promise<number> {
-  if (posts.length === 0) return 0;
+export async function updatePost(
+  db: D1Database, id: string, version: string, data: PostInput, actor: string, action: RevisionAction = 'update'
+): Promise<PostWithTags | null> {
+  const now = nextVersion(version);
+  const row = await toRow(data, now);
+  const results = await db.batch<any>([
+    snapshot(db, 'post', id, action, actor, version),
+    // A date from the editor wins; otherwise the first publication sets it and later saves keep it.
+    db.prepare(`UPDATE posts SET slug = ?, title = ?, content = ?, content_html = ?, excerpt = ?, cover_image = ?, published = ?,
+          published_at = CASE WHEN ? <> '' THEN ? WHEN ? = 1 AND COALESCE(published_at, '') = '' THEN ? ELSE published_at END,
+          updated_at = ?, reading_time_minutes = ?
+        WHERE id = ? AND updated_at = ?`)
+      .bind(row.slug, row.title, row.content, row.html, row.excerpt, row.cover, row.published,
+        data.published_at || '', data.published_at || '', row.published, now, now, row.minutes, id, version),
+    ...(data.tags ? tagStatements(db, id, data.tags, now) : []),
+    db.prepare(POST_BY_ID_SQL).bind(id),
+  ]);
+  return results[1].meta.changes ? fromBatch(results.at(-1)!) : null;
+}
+
+/**
+ * Restores posts from a backup in one atomic batch. Existing posts are left alone unless
+ * `overwrite` is set, and then their present state goes to the history first.
+ */
+export async function importPosts(db: D1Database, posts: PostInput[], overwrite: boolean, actor: string): Promise<number> {
+  const { results: existing } = await db.prepare('SELECT id, slug FROM posts').all<{ id: string; slug: string }>();
   const statements: D1PreparedStatement[] = [];
+  let count = 0;
   for (const post of posts) {
-    const prepared = await preparePostStatements(db, post);
-    statements.push(...prepared.statements);
+    const old = existing.find((e) => e.id === post.id) ?? existing.find((e) => e.slug === post.slug);
+    if (old && !overwrite) continue;
+    count++;
+    const now = nextVersion();
+    const id = old?.id ?? (post.id || `post_${crypto.randomUUID()}`);
+    const row = await toRow(post, now);
+    if (old) statements.push(snapshot(db, 'post', id, 'import', actor));
+    statements.push(
+      db.prepare(`INSERT INTO posts (id, slug, title, content, content_html, excerpt, cover_image, published, published_at, created_at, updated_at, reading_time_minutes)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET slug = excluded.slug, title = excluded.title, content = excluded.content,
+            content_html = excluded.content_html, excerpt = excluded.excerpt, cover_image = excluded.cover_image,
+            published = excluded.published, published_at = excluded.published_at, created_at = excluded.created_at,
+            updated_at = excluded.updated_at, reading_time_minutes = excluded.reading_time_minutes`)
+        .bind(id, row.slug, row.title, row.content, row.html, row.excerpt, row.cover, row.published, row.publishedAt, post.created_at || now, now, row.minutes),
+      ...tagStatements(db, id, post.tags ?? [], now)
+    );
   }
-  await db.batch(statements);
-  return posts.length;
+  if (statements.length) await db.batch(statements);
+  return count;
 }
 
-/**
- * Deletes a post from D1.
- */
-export async function deletePost(db: D1Database, id: string): Promise<boolean> {
-  const [, res] = await db.batch([
+/** Deletes a post; its last state stays in the history. */
+export async function deletePost(db: D1Database, id: string, actor: string): Promise<boolean> {
+  const results = await db.batch([
+    snapshot(db, 'post', id, 'delete', actor),
     db.prepare('DELETE FROM post_tags WHERE post_id = ?').bind(id),
     db.prepare('DELETE FROM posts WHERE id = ?').bind(id),
   ]);
-  return (res.meta.changes || 0) > 0;
+  return (results[2].meta.changes || 0) > 0;
 }
 
 // ---------------------------------------------------------------------------

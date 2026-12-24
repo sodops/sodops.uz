@@ -69,7 +69,7 @@ WCAG 2.1 AA automated audits passed with Axe-core (0 violations). Validate the r
 
 ## 3. Cloudflare Zero Trust Access Flow
 
-The admin path `/admin` and API routes `/api/admin/*` are strictly guarded. Test the real end-to-end authentication flow.
+The admin path `/admin` and API routes `/admin/api/*` are strictly guarded. Test the real end-to-end authentication flow.
 
 - [ ] **Zero Trust Challenge (Unauthenticated)**:
   - Open an Incognito / Private window.

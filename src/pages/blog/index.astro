@@ -10,7 +10,9 @@ export const prerender = false;
 // Edge cache tags for group invalidation on post save
 Astro.cache.set({ maxAge: 60, swr: 300, tags: ['blog'] });
 
-const posts = (await getPublicPosts()).posts.map((p) => ({
+const { posts: publicPosts, fromD1 } = await getPublicPosts();
+if (!fromD1) Astro.locals.skipCache = true;
+const posts = publicPosts.map((p) => ({
   ...p,
   published_at: new Date(p.published_at || p.created_at),
 }));

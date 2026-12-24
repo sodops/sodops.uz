@@ -215,11 +215,12 @@ export async function getAccessPublicKey(
 
   try {
     const certsUrl = `https://${normalizedDomain}/cdn-cgi/access/certs`;
-    jwksFetchTimestamps.set(normalizedDomain, now);
     const res = await fetchFn(certsUrl);
     if (!res.ok) {
       return null;
     }
+    // Only now: a parallel request, or one after a failed fetch, must be able to fetch the keys itself.
+    jwksFetchTimestamps.set(normalizedDomain, Date.now());
     const data: any = await res.json();
     if (!data.keys || !Array.isArray(data.keys) || data.keys.length === 0) {
       return null;

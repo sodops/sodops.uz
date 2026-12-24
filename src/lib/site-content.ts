@@ -1,3 +1,5 @@
+import { snapshot, type RevisionAction } from './revisions';
+
 /** Text-only, allowlisted CMS slots. All markup/layout stays in source control. */
 export const SITE_COPY = {
   "home.headline": "I run servers and build Linux tools.",
@@ -53,11 +55,11 @@ export function isSiteCopyKey(key: unknown): key is SiteCopyKey {
   return typeof key === 'string' && Object.prototype.hasOwnProperty.call(SITE_COPY, key);
 }
 export function validateSiteCopyInput(key: unknown, value: unknown): string | null {
-  if (!isSiteCopyKey(key)) return 'This field is not editable';
-  if (typeof value !== 'string') return 'Content must be text';
-  if (!value.trim()) return 'Content cannot be empty';
-  if (new TextEncoder().encode(value).length > MAX_COPY_BYTES) return 'Content exceeds 4 KB';
-  if (value.includes('\0')) return 'Invalid text';
+  if (!isSiteCopyKey(key)) return 'Bu matnni o‘zgartirib bo‘lmaydi';
+  if (typeof value !== 'string') return 'Matn kutilgan edi';
+  if (!value.trim()) return 'Matn bo‘sh bo‘lmasin';
+  if (new TextEncoder().encode(value).length > MAX_COPY_BYTES) return 'Matn 4 KB dan oshmasin';
+  if (value.includes('\0')) return 'Matnda yaroqsiz belgi bor';
   return null;
 }
 
@@ -66,54 +68,33 @@ export function getSiteCopy(locals: App.Locals, key: SiteCopyKey): string {
   return overrides?.[key] ?? SITE_COPY[key];
 }
 
+/** The owner's texts. Throws when D1 fails: the caller must not mistake that for "nothing was edited". */
 export async function loadSiteCopy(db?: D1Database): Promise<Record<string,string>> {
   if (!db) return {};
+  const overrides: Record<string,string> = {};
   try {
     const { results } = await db.prepare('SELECT key, value FROM site_content').all();
-    const overrides: Record<string,string> = {};
     for (const row of results || []) {
       if (isSiteCopyKey(row.key) && typeof row.value === 'string') overrides[row.key] = row.value;
     }
-    return overrides;
   } catch (error) {
-    // First release has no table yet. It is lazily provisioned by the admin API.
-    if (!String(error).includes('no such table')) console.error('[Site copy] D1 query failed', error);
-    return {};
+    // A new database has no table yet, so nothing was edited.
+    if (!String(error).includes('no such table')) throw error;
   }
+  return overrides;
 }
 
-export async function ensureSiteCopyTables(db: D1Database): Promise<void> {
-  await db.batch([
-    db.prepare(`CREATE TABLE IF NOT EXISTS site_content (
-      key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_by TEXT NOT NULL DEFAULT ''
-    )`),
-    db.prepare(`CREATE TABLE IF NOT EXISTS site_content_history (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL, old_value TEXT,
-      new_value TEXT, updated_by TEXT NOT NULL, changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )`),
-  ]);
-}
-
-export async function setSiteCopy(db: D1Database, key: SiteCopyKey, value: string, email: string): Promise<void> {
-  const error = validateSiteCopyInput(key, value);
+/** Saves a text, or with `null` goes back to the text in the code. The previous one goes to the history. */
+export async function setSiteCopy(
+  db: D1Database, key: SiteCopyKey, value: string | null, actor: string, action: RevisionAction = 'update'
+): Promise<void> {
+  const error = value === null ? null : validateSiteCopyInput(key, value);
   if (error) throw new Error(error);
-  await ensureSiteCopyTables(db);
-  const previous = await db.prepare('SELECT value FROM site_content WHERE key = ?').bind(key).first<{value:string}>();
   await db.batch([
-    db.prepare(`INSERT INTO site_content (key,value,updated_by,updated_at) VALUES (?,?,?,CURRENT_TIMESTAMP)
-      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=CURRENT_TIMESTAMP`).bind(key,value,email),
-    db.prepare('INSERT INTO site_content_history (key,old_value,new_value,updated_by) VALUES (?,?,?,?)')
-      .bind(key,previous?.value ?? null,value,email),
-  ]);
-}
-
-export async function resetSiteCopy(db: D1Database, key: SiteCopyKey, email: string): Promise<void> {
-  await ensureSiteCopyTables(db);
-  const previous = await db.prepare('SELECT value FROM site_content WHERE key = ?').bind(key).first<{value:string}>();
-  await db.batch([
-    db.prepare('DELETE FROM site_content WHERE key = ?').bind(key),
-    db.prepare('INSERT INTO site_content_history (key,old_value,new_value,updated_by) VALUES (?,?,?,?)')
-      .bind(key,previous?.value ?? null,null,email),
+    snapshot(db, 'text', key, action, actor),
+    value === null
+      ? db.prepare('DELETE FROM site_content WHERE key = ?').bind(key)
+      : db.prepare(`INSERT INTO site_content (key,value,updated_by,updated_at) VALUES (?,?,?,CURRENT_TIMESTAMP)
+          ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=CURRENT_TIMESTAMP`).bind(key,value,actor),
   ]);
 }

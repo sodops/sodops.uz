@@ -53,8 +53,8 @@ export function isAllowedMonitoringHost(host: string): boolean {
     return false;
   }
 
-  // Must match exactly sodops.uz or end with .sodops.uz (e.g. mc.sodops.uz)
-  return normalized === 'sodops.uz' || normalized.endsWith('.sodops.uz');
+  // Exactly sodops.uz, or real DNS labels in front of it (e.g. mc.sodops.uz)
+  return /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)*sodops\.uz$/.test(normalized);
 }
 
 /**

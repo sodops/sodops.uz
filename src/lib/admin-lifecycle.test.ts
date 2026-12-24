@@ -1,13 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { renderAndSanitizeMarkdown } from './markdown';
-
-// The function the editor runs in the browser, taken from its file.
-const source = readFileSync(new URL('../../public/admin.js', import.meta.url), 'utf8').match(
-  /^( *)function slugify[\s\S]*?^\1}$/m
-)![0];
-const slugify = new Function(`${source}; return slugify;`)() as (input: string) => string;
+import { slugify } from './slug';
 
 describe('Admin Post Lifecycle: Slug Generation & Uzbek/Cyrillic Transliteration', () => {
   it('correctly transliterates Uzbek words with o‘ and g‘ apostrophes', () => {

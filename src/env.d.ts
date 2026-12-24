@@ -24,6 +24,8 @@ declare namespace App {
     auth?: import('./lib/auth').AuthResult;
     /** Editable site copy overrides loaded from D1 for public pages. */
     siteCopy?: Record<string, string>;
+    /** Set when the page was built from fallback content because D1 failed; it must not be cached. */
+    skipCache?: boolean;
   }
 }
 

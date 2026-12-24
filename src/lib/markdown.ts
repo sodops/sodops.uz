@@ -59,7 +59,7 @@ export const sharedSanitizeSchema = {
   clobberPrefix: '',
   attributes: {
     ...defaultSchema.attributes,
-    '*': ['className', 'id'],
+    '*': [...(defaultSchema.attributes?.['*'] || []), 'className', 'id'],
     code: [...(defaultSchema.attributes?.code || []), 'className'],
     span: [...(defaultSchema.attributes?.span || []), ['className', /^hljs-.*$/]],
     pre: [...(defaultSchema.attributes?.pre || []), 'className'],

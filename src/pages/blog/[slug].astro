@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection, render } from 'astro:content';
 import { strings } from '../../lib/strings';
+import { findMovedPost } from '../../lib/revisions';
 import { getPostBySlug, getPublishedPosts } from '../../lib/db';
 import { extractHeadings } from '../../lib/markdown-utils';
 import { modifiedTime, postJsonLd } from '../../lib/structured-data';
@@ -37,7 +38,11 @@ if (env?.DB) {
   try {
     const d1Post = await getPostBySlug(env.DB, slug);
     // D1 answered, so the post is removed or unpublished: the bundled copy must not bring it back.
-    if (!d1Post) return new Response(null, { status: 404, statusText: 'Not Found' });
+    if (!d1Post) {
+      // A temporary redirect: the address may change again, and browsers keep a permanent one.
+      const moved = await findMovedPost(env.DB, slug).catch(() => null);
+      return moved ? Astro.redirect(`/blog/${moved}`, 302) : new Response(null, { status: 404, statusText: 'Not Found' });
+    }
     postId = d1Post.id;
     postTitle = d1Post.title;
     postExcerpt = d1Post.excerpt;
@@ -68,6 +73,7 @@ if (env?.DB) {
     }
   } catch (err) {
     d1Failed = true;
+    Astro.locals.skipCache = true;
     console.warn(`[Blog Post] D1 fetch for slug '${slug}' failed, using fallback:`, err);
   }
 }
